@@ -116,11 +116,17 @@ PASSWORD="replace-with-strong-password" NODE_ENV=production npm start
 
 ---
 
-## Commercial Support & Custom Hardened Deployments
+## Sponsoring, Commercial Support & Custom Hardened Deployments
 
-Ignis is 100% free and open source under the MIT License. Pre-built, rootless, multi-arch (`linux/amd64`, `linux/arm64`), Cosign-signed, SBOM + SLSA Level 3 hardened container images (`dgcosenza/ignis`) are published daily by [`dgcosenza/ignis-docker`](https://github.com/dgcosenza/ignis-docker) across [Docker Hub](https://hub.docker.com/r/dgcosenza/ignis), [GitHub Container Registry (GHCR)](https://github.com/dgcosenza/ignis-docker/pkgs/container/ignis), and [GitLab Container Registry](https://gitlab.com/dgcosenza/containers/container_registry), and indexed in the [FNX Labs Container Catalog](https://dgcosenza.github.io/).
+Ignis is 100% free and open source under the MIT License, maintained by **Daniel G. Cosenza** (IT Professional • SysAdmin • SRE • DevSecOps • Containers • Geek • Retro Gamer) at [FNX Labs](https://www.fnxlabs.net.ar/). Pre-built, rootless, multi-arch (`linux/amd64`, `linux/arm64`), Cosign-signed, SBOM + SLSA Level 3 hardened container images (`dgcosenza/ignis`) are published daily by [`dgcosenza/ignis-docker`](https://github.com/dgcosenza/ignis-docker) across [Docker Hub](https://hub.docker.com/r/dgcosenza/ignis), [GitHub Container Registry (GHCR)](https://github.com/dgcosenza/ignis-docker/pkgs/container/ignis), and [GitLab Container Registry](https://gitlab.com/dgcosenza/containers/container_registry), and indexed in the [FNX Labs Container Catalog](https://dgcosenza.github.io/).
 
-Teams and organizations seeking custom hardened deployments, private registry mirrors, supply-chain compliance hardening, commercial support SLAs, or project sponsorship can engage **FNX Labs** directly at [fnxlabs.net.ar/#services](https://www.fnxlabs.net.ar/#services) or [support@fnxlabs.net.ar](mailto:support@fnxlabs.net.ar) (GitHub Sponsors coming soon). Additional open-source documentation and engineering notes are published at [danielcosenza.com](https://danielcosenza.com/).
+Support ongoing development and daily CI maintenance:
+
+- **Ko-fi (PayPal / Card):** [ko-fi.com/dgcosenza](https://ko-fi.com/dgcosenza) (one-time tips or monthly support)
+- **Crypto (BNB Smart Chain - BEP20 only):** `USDC, USDT, BTC (BTCB), ADA` to `0x4B8b80F6718B3Fdf7a20B3F7884701877093EC51` (BNB Smart Chain (BEP20) only. Need a native BTC or native ADA address? Request via [support@fnxlabs.net.ar](mailto:support@fnxlabs.net.ar).)
+- **Commercial support, custom hardened deployments, private registry mirrors, and SLAs (100% async by email, no calls):** [fnxlabs.net.ar/#services](https://www.fnxlabs.net.ar/#services) · [fnxlabs.net.ar/#support](https://www.fnxlabs.net.ar/#support) · [support@fnxlabs.net.ar](mailto:support@fnxlabs.net.ar)
+
+See [SUPPORT.md](SUPPORT.md) for full support and sponsorship channels, and [danielcosenza.com](https://danielcosenza.com/) for open-source documentation and engineering notes.
 
 ---
 
