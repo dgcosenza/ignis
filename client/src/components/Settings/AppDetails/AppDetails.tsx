@@ -23,9 +23,9 @@ export const AppDetails = (): JSX.Element => {
 
   const [localData, setLocalData] = useState<LocalAppInfo>({});
   const [formData, setFormData] = useState<Partial<AppDetailsForm>>({});
-  const [installedVersion, setInstalledVersion] = useState<string>('Loading...');
+  const [installedVersion, setInstalledVersion] = useState<string>('Loading');
   const [availableVersion, setAvailableVersion] = useState<string | JSX.Element>('N/A');
-  const [changelog, setChangelog] = useState<string>('Loading changelog...');
+  const [changelog, setChangelog] = useState<string>('Loading changelog');
   const [changelogSource, setChangelogSource] = useState<'local' | 'remote'>('local');
   const lastLocalChangelogRef = useRef<string>('');
   const defaultUpdateUrl = useMemo(() => {
@@ -44,7 +44,7 @@ export const AppDetails = (): JSX.Element => {
   
     const fallback = lastLocalChangelogRef.current;
     setChangelogSource('remote');
-    setChangelog('Loading...');
+    setChangelog('Loading');
   
     try {
       const res = await fetch('/api/version/latest/changelog', { headers: applyAuth() });
@@ -115,7 +115,7 @@ export const AppDetails = (): JSX.Element => {
         setInstalledVersion('Unknown');
       });
   
-    setChangelog('Loading...');
+    setChangelog('Loading');
     fetch('/api/changelog')
       .then((res) => (res.ok ? res.text() : Promise.reject(new Error('bad status'))))
       .then((txt) => {
@@ -201,7 +201,7 @@ export const AppDetails = (): JSX.Element => {
     if (checking) return;
     setChecking(true);
     try {
-      setAvailableVersion('Checking...');
+      setAvailableVersion('Checking');
   
       // UNCHECKED auto-check-updates => force defaults check
       const autoChecked = formData.automaticUpdates ?? config.automaticUpdates ?? false;
@@ -275,7 +275,7 @@ export const AppDetails = (): JSX.Element => {
       if (!res.ok) {
         throw new Error(body?.error || 'Import failed.');
       }
-      createNotification({ title: 'Success', message: 'Backup imported. Reloading…' });
+      createNotification({ title: 'Success', message: 'Backup imported. Reloading' });
       setTimeout(() => window.location.reload(), 1200);
     } catch (err) {
       createNotification({
@@ -332,7 +332,7 @@ export const AppDetails = (): JSX.Element => {
 		  disabled={checking}
 		  className={classes.checkButton}
 		>
-		  {checking ? 'Checking…' : 'Check for updates'}
+		  {checking ? 'Checking' : 'Check for updates'}
 		</button>
               </div>
 
@@ -368,7 +368,7 @@ export const AppDetails = (): JSX.Element => {
               disabled={importing}
               className={classes.checkButton}
             >
-              {importing ? 'Importing…' : 'Import backup'}
+              {importing ? 'Importing' : 'Import backup'}
             </button>
             <input
               ref={fileInputRef}

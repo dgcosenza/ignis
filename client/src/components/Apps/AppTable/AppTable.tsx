@@ -214,8 +214,8 @@ export const AppTable = (props: Props): JSX.Element => {
                 app={app}
                 categoryName={
                   app.categoryId != null
-                    ? categoryNameById.get(app.categoryId) || '—'
-                    : '—'
+                    ? categoryNameById.get(app.categoryId) || '-'
+                    : '-'
                 }
                 deleteHandler={deleteAppHandler}
                 updateHandler={updateAppHandler}

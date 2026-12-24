@@ -219,7 +219,7 @@ export const CalendarSettings = (): JSX.Element => {
               <input
                 type="password"
                 id={linkId}
-                placeholder="https://calendar.google.com/calendar/ical/.../basic.ics"
+                placeholder="https://calendar.google.com/calendar/ical/<id>/basic.ics"
                 autoComplete="off"
                 value={formData.CALENDAR_SECRETS[c.id] || ''}
                 onChange={(e) => updateLink(c.id, e.target.value)}

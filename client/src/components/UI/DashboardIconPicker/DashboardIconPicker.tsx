@@ -87,7 +87,7 @@ export const DashboardIconPicker = ({ onSelect }: Props): JSX.Element => {
           <code>dashboard:&lt;name&gt;</code> manually.
         </span>
       ) : !icons ? (
-        <span className={classes.Msg}>Loading logos…</span>
+        <span className={classes.Msg}>Loading logos</span>
       ) : results.length === 0 ? (
         <span className={classes.Msg}>No matches.</span>
       ) : (
