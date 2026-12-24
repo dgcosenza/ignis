@@ -116,6 +116,14 @@ PASSWORD="replace-with-strong-password" NODE_ENV=production npm start
 
 ---
 
+## Commercial Support & Custom Hardened Deployments
+
+Ignis is 100% free and open source under the MIT License. Pre-built, rootless, multi-arch (`linux/amd64`, `linux/arm64`), Cosign-signed, SBOM + SLSA Level 3 hardened container images (`dgcosenza/ignis`) are published daily by [`dgcosenza/ignis-docker`](https://github.com/dgcosenza/ignis-docker) across [Docker Hub](https://hub.docker.com/r/dgcosenza/ignis), [GitHub Container Registry (GHCR)](https://github.com/dgcosenza/ignis-docker/pkgs/container/ignis), and [GitLab Container Registry](https://gitlab.com/dgcosenza/containers/container_registry), and indexed in the [FNX Labs Container Catalog](https://dgcosenza.github.io/).
+
+Teams and organizations seeking custom hardened deployments, private registry mirrors, supply-chain compliance hardening, commercial support SLAs, or project sponsorship can engage **FNX Labs** directly at [fnxlabs.net.ar/#services](https://www.fnxlabs.net.ar/#services) or [support@fnxlabs.net.ar](mailto:support@fnxlabs.net.ar) (GitHub Sponsors coming soon). Additional open-source documentation and engineering notes are published at [danielcosenza.com](https://danielcosenza.com/).
+
+---
+
 ## Upstream Lineage & License
 
 Ignis is licensed under the [MIT License](LICENSE).
