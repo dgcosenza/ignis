@@ -76,6 +76,10 @@
   text-transform: uppercase;
 }
 
+.AppCardTitle,
+.AppCardDetails h2,
+.AppCardDetails h3,
+.AppCardDetails h4,
 .AppCardDetails h5 {
   font-size: 1em;
   font-weight: 600;

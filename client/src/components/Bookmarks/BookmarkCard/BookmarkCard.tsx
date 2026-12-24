@@ -42,9 +42,11 @@ const BookmarkCardComponent = (props: Props): JSX.Element => {
   const dispatch = useDispatch();
   const { setEditCategory } = bindActionCreators(actionCreators, dispatch);
 
+  const HeadingTag = fromHomepage ? 'h3' : 'h2';
+
   return (
     <div className={classes.BookmarkCard}>
-      <h3
+      <HeadingTag
         className={
           fromHomepage || !isAuthenticated ? '' : classes.BookmarkHeader
         }
@@ -55,7 +57,7 @@ const BookmarkCardComponent = (props: Props): JSX.Element => {
         }}
       >
         {category.name}
-      </h3>
+      </HeadingTag>
 
       <div className={classes.Bookmarks}>
         {category.bookmarks.map((bookmark: Bookmark) => {

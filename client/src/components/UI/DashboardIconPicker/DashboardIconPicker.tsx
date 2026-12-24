@@ -71,6 +71,7 @@ export const DashboardIconPicker = ({ onSelect }: Props): JSX.Element => {
     <div className={classes.Picker}>
       <input
         type="text"
+        aria-label="Search app logos"
         placeholder="Search app logos (e.g. plex, sonarr)"
         value={query}
         onChange={(e) => setQuery(e.target.value)}

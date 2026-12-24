@@ -19,6 +19,10 @@
   margin-bottom: 0;
 }
 
+.NotificationTitle {
+  font-weight: 700;
+}
+
 .NotificationOpen {
   animation: slideIn 0.3s;
 }

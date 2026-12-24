@@ -3,8 +3,13 @@ import classes from './Layout.module.css';
 
 interface ComponentProps {
   children: ReactNode;
+  as?: 'div' | 'main';
 }
 
-export const Container = (props: ComponentProps): JSX.Element => {
-  return <div className={classes.Container}>{props.children}</div>;
+export const Container = ({
+  children,
+  as = 'main',
+}: ComponentProps): JSX.Element => {
+  const Tag = as;
+  return <Tag className={classes.Container}>{children}</Tag>;
 };

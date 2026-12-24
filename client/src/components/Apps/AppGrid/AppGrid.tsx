@@ -111,11 +111,14 @@ const AppGridComponent = (props: Props): JSX.Element => {
     return <Message>No apps match your search criteria</Message>;
   }
 
-  const renderGrid = (items: App[]): JSX.Element => {
+  const renderGrid = (
+    items: App[],
+    cardHeadingLevel: 'h2' | 'h3' | 'h4'
+  ): JSX.Element => {
     const grid = (
       <div className={classes.AppGrid}>
         {items.map((app: App): JSX.Element => (
-          <AppCard key={app.id} app={app} />
+          <AppCard key={app.id} app={app} headingLevel={cardHeadingLevel} />
         ))}
       </div>
     );
@@ -124,13 +127,18 @@ const AppGridComponent = (props: Props): JSX.Element => {
 
     return (
       <Suspense fallback={grid}>
-        <AppGridSortable apps={items} />
+        <AppGridSortable apps={items} headingLevel={cardHeadingLevel} />
       </Suspense>
     );
   };
 
   if (!appCategories.length) {
-    return <div ref={containerRef}>{renderGrid(props.apps)}</div>;
+    const uncategorizedCardLevel = fromHomepage ? 'h3' : 'h2';
+    return (
+      <div ref={containerRef}>
+        {renderGrid(props.apps, uncategorizedCardLevel)}
+      </div>
+    );
   }
 
   const knownCategoryIds = new Set(appCategories.map((c) => c.id));
@@ -177,16 +185,21 @@ const AppGridComponent = (props: Props): JSX.Element => {
     );
   }
 
+  const CategoryHeading = fromHomepage ? 'h3' : 'h2';
+  const categorizedCardLevel = fromHomepage ? 'h4' : 'h3';
+
   return (
     <div ref={containerRef} className={classes.AppCategoryGroups}>
       {groups.map((group) => (
         <div key={group.key} className={classes.AppCategoryGroup}>
           <div className={classes.AppCategoryHeader}>
-            <h3 className={classes.AppCategoryTitle}>{group.name}</h3>
+            <CategoryHeading className={classes.AppCategoryTitle}>
+              {group.name}
+            </CategoryHeading>
             <span className={classes.AppCategoryRule} aria-hidden="true" />
           </div>
           {group.apps.length > 0 ? (
-            renderGrid(group.apps)
+            renderGrid(group.apps, categorizedCardLevel)
           ) : (
             <p className={classes.AppCategoryEmpty}>
               No applications in this category

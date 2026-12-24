@@ -140,7 +140,7 @@ export const Home = (): JSX.Element => {
   }, [localSearch]);
 
   return (
-    <Container>
+    <Container as="div">
       {!config.hideSearch ? (
         <SearchBar
           setLocalSearch={setLocalSearch}
@@ -153,75 +153,82 @@ export const Home = (): JSX.Element => {
 
       <Header calendar={calendar} />
 
-      {config.calendarShowUpcoming && !localSearch && (
-        <CalendarUpcoming calendar={calendar} />
-      )}
+      <main>
+        {config.calendarShowUpcoming && !localSearch && (
+          <CalendarUpcoming calendar={calendar} />
+        )}
 
-      {!isAuthenticated &&
-      !apps.some((a) => a.isPinned) &&
-      !categories.some((c) => c.isPinned) ? (
-        <Message>
-          Welcome to Ignis! Go to <Link to="/settings/app">/settings</Link>,
-          login and start customizing your new homepage
-        </Message>
-      ) : (
-        <></>
-      )}
+        {!isAuthenticated &&
+        !apps.some((a) => a.isPinned) &&
+        !categories.some((c) => c.isPinned) ? (
+          <Message>
+            Welcome to Ignis! Go to <Link to="/settings/app">/settings</Link>,
+            login and start customizing your new homepage
+          </Message>
+        ) : (
+          <></>
+        )}
 
-      {!config.hideApps && (isAuthenticated || apps.some((a) => a.isPinned)) ? (
-        <Fragment>
-          <SectionHeadline title="Applications" link="/applications" />
-          {appsLoading || appCategoriesLoading ? (
-            <Spinner />
-          ) : (
-            <AppGrid
-              apps={!appSearchResult ? pinnedApps : appSearchResult}
-              appCategories={appCategories}
-              totalApps={apps.length}
-              searching={!!localSearch}
-              fromHomepage={true}
-              sortable={
-                isAuthenticated &&
-                config.useOrdering === 'orderId' &&
-                !localSearch
-              }
-            />
-          )}
-          <div className={classes.HomeSpace}></div>
-        </Fragment>
-      ) : (
-        <></>
-      )}
+        {!config.hideApps && (isAuthenticated || apps.some((a) => a.isPinned)) ? (
+          <Fragment>
+            <SectionHeadline title="Applications" link="/applications" />
+            {appsLoading || appCategoriesLoading ? (
+              <Spinner />
+            ) : (
+              <AppGrid
+                apps={!appSearchResult ? pinnedApps : appSearchResult}
+                appCategories={appCategories}
+                totalApps={apps.length}
+                searching={!!localSearch}
+                fromHomepage={true}
+                sortable={
+                  isAuthenticated &&
+                  config.useOrdering === 'orderId' &&
+                  !localSearch
+                }
+              />
+            )}
+            <div className={classes.HomeSpace}></div>
+          </Fragment>
+        ) : (
+          <></>
+        )}
 
-      {!config.hideCategories &&
-      (isAuthenticated || categories.some((c) => c.isPinned)) ? (
-        <Fragment>
-          <SectionHeadline title="Bookmarks" link="/bookmarks" />
-          {bookmarksLoading ? (
-            <Spinner />
-          ) : (
-            <BookmarkGrid
-              categories={
-                !bookmarkSearchResult ? pinnedCategories : bookmarkSearchResult
-              }
-              totalCategories={categories.length}
-              searching={!!localSearch}
-              fromHomepage={true}
-              sortable={
-                isAuthenticated &&
-                config.useOrdering === 'orderId' &&
-                !localSearch
-              }
-            />
-          )}
-        </Fragment>
-      ) : (
-        <></>
-      )}
+        {!config.hideCategories &&
+        (isAuthenticated || categories.some((c) => c.isPinned)) ? (
+          <Fragment>
+            <SectionHeadline title="Bookmarks" link="/bookmarks" />
+            {bookmarksLoading ? (
+              <Spinner />
+            ) : (
+              <BookmarkGrid
+                categories={
+                  !bookmarkSearchResult ? pinnedCategories : bookmarkSearchResult
+                }
+                totalCategories={categories.length}
+                searching={!!localSearch}
+                fromHomepage={true}
+                sortable={
+                  isAuthenticated &&
+                  config.useOrdering === 'orderId' &&
+                  !localSearch
+                }
+              />
+            )}
+          </Fragment>
+        ) : (
+          <></>
+        )}
 
-      <Link to="/settings" className={classes.SettingsButton}>
-        <Icon icon="mdiCog" color="var(--color-accent)" />
-      </Link>
+        <Link
+          to="/settings"
+          className={classes.SettingsButton}
+          aria-label="Settings"
+          title="Settings"
+        >
+          <Icon icon="mdiCog" color="var(--color-accent)" />
+        </Link>
+      </main>
     </Container>
   );
 };

@@ -29,12 +29,16 @@ import { useDragClickGuard } from '../../../hooks/useDragClickGuard';
 
 interface Props {
   apps: App[];
+  headingLevel?: 'h2' | 'h3' | 'h4';
 }
 
 // Drag-reorderable app grid. Loaded lazily by AppGrid (React.lazy) so that
 // @dnd-kit is only downloaded when reordering is actually possible
 // (authenticated, custom order); guests get the plain grid.
-export const AppGridSortable = ({ apps }: Props): JSX.Element => {
+export const AppGridSortable = ({
+  apps,
+  headingLevel = 'h3',
+}: Props): JSX.Element => {
   const { apps: allApps } = useSelector((state: State) => state.apps);
   const dispatch = useDispatch();
   const { reorderApps } = bindActionCreators(actionCreators, dispatch);
@@ -91,7 +95,7 @@ export const AppGridSortable = ({ apps }: Props): JSX.Element => {
         <div className={classes.AppGrid}>
           {apps.map((app: App): JSX.Element => (
             <SortableItem key={app.id} id={app.id}>
-              <AppCard app={app} />
+              <AppCard app={app} headingLevel={headingLevel} />
             </SortableItem>
           ))}
         </div>

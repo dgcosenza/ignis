@@ -143,6 +143,13 @@ api.use('/app/changelog', changelog);
 api.use('/api/version', version);
 api.use('/api/icons', require('./routes/icons'));
 
+api.get('/robots.txt', (_req, res) => {
+  res
+    .type('text/plain; charset=utf-8')
+    .set('Cache-Control', 'no-cache')
+    .send('User-agent: *\nAllow: /\n');
+});
+
 api.get(/^\/(?!api)/, (req, res) => {
   res.sendFile(join(__dirname, 'public/index.html'));
 });

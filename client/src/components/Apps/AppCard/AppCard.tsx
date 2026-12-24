@@ -17,9 +17,14 @@ import { State } from '../../../store/reducers';
 
 interface Props {
   app: App;
+  headingLevel?: 'h2' | 'h3' | 'h4';
 }
 
-const AppCardComponent = ({ app }: Props): JSX.Element => {
+const AppCardComponent = ({
+  app,
+  headingLevel = 'h3',
+}: Props): JSX.Element => {
+  const HeadingTag = headingLevel;
   // Select only the field this card reads, so unrelated config changes don't
   // re-render every card.
   const appsSameTab = useSelector(
@@ -80,7 +85,7 @@ const AppCardComponent = ({ app }: Props): JSX.Element => {
     >
       <div className={classes.AppCardIcon}>{iconEl}</div>
       <div className={classes.AppCardDetails}>
-        <h5>{app.name}</h5>
+        <HeadingTag className={classes.AppCardTitle}>{app.name}</HeadingTag>
         <span>{!app.description.length ? displayUrl : app.description}</span>
       </div>
       {!!app.statusCheckEnabled && app.status && (

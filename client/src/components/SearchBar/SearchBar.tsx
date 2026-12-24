@@ -119,11 +119,12 @@ export const SearchBar = (props: Props): JSX.Element => {
   };
 
   return (
-    <div className={classes.SearchContainer}>
+    <div className={classes.SearchContainer} role="search">
       <input
         ref={inputRef}
         type="text"
         className={classes.SearchBar}
+        aria-label="Search applications, bookmarks, or the web"
         onKeyUp={(e) => searchHandler(e)}
         onDoubleClick={clearSearch}
       />

@@ -1,3 +1,17 @@
+### v1.0.1 (2026-12-24) — Accessibility & SEO 100/100 Polish
+
+**Accessibility**
+- Wrap primary page views in semantic `<main>` landmarks (`Home`, `Apps`, `Bookmarks`, `Settings`) while keeping `<header>` as a top-level banner landmark on the homepage.
+- Fix heading hierarchy across homepage, categorized/uncategorized app grids, and subpages so headings never skip levels (`h1` → `h2` → `h3` → `h4`) while preserving exact card and section typography.
+- Add accessible `aria-label` attributes to the search bar (`role="search"`), dashboard icon picker search input, and floating Settings gear link.
+- Render notification toast titles as styled `<p>` elements rather than out-of-order `<h4>` headings.
+
+**SEO**
+- Serve valid `text/plain` `/robots.txt` (`User-agent: *` / `Allow: /`) via both static build output (`client/public/robots.txt`) and an explicit Express route so it never falls through to SPA HTML.
+- Refine `<meta name="description">` in `client/index.html`.
+
+---
+
 ### v1.0.0 (2026-12-24) — Ignis Initial Release
 
 Independent open-source fork of [`AlexStapleton/Flame-Revamped`](https://github.com/AlexStapleton/Flame-Revamped) (`v2.1.0` @ `0d6221d8`), maintained by Daniel G. Cosenza from FNX Labs. 100% drop-in compatible with existing Flame and Flame-Revamped `db.sqlite`, `config.json`, `themes.json`, `flame.css`, and `.secret` data volumes.
