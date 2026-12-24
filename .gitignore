@@ -1,0 +1,39 @@
+# Dependencies
+node_modules
+client/node_modules
+
+# Runtime data (SQLite DB, .secret, secret.key, config.json, uploads, backups) — NEVER commit
+/data
+*.sqlite
+.secret
+secret.key
+
+# Secrets / environment
+.env
+.env.*
+!.env.example
+
+# Build output
+/public
+client/dist
+dist
+
+# Logs
+log
+*.log
+npm-debug.log*
+
+# Editor / tooling
+.claude
+.DS_Store
+*.swp
+*.swo
+.vscode
+.idea
+
+# OS cruft
+Thumbs.db
+
+# Test / packaging output
+coverage
+*.tgz

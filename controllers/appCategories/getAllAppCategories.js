@@ -1,0 +1,61 @@
+const asyncWrapper = require('../../middleware/asyncWrapper');
+const AppCategory = require('../../models/AppCategory');
+const App = require('../../models/App');
+const { Sequelize } = require('sequelize');
+const loadConfig = require('../../utils/loadConfig');
+const { redactAppForGuest } = require('../../utils/redactApp');
+const { iconPathsFor } = require('../../utils/iconPaths');
+
+// @desc      Get all application categories
+// @route     GET /api/app-categories
+// @access    Public
+const getAllAppCategories = asyncWrapper(async (req, res, next) => {
+  const { useOrdering: orderType } = await loadConfig();
+
+  const where = req.isAuthenticated ? {} : { isPublic: true };
+
+  const order =
+    orderType == 'name'
+      ? [
+          [Sequelize.fn('lower', Sequelize.col('AppCategory.name')), 'ASC'],
+          [Sequelize.fn('lower', Sequelize.col('apps.name')), 'ASC'],
+        ]
+      : [
+          [orderType, 'ASC'],
+          ['id', 'ASC'],
+          [{ model: App, as: 'apps' }, orderType, 'ASC'],
+          [{ model: App, as: 'apps' }, 'id', 'ASC'],
+        ];
+
+  const categories = await AppCategory.findAll({
+    include: [{ model: App, as: 'apps' }],
+    order,
+    where,
+  });
+
+  let output;
+  if (req.isAuthenticated) {
+    output = categories;
+  } else {
+    output = categories
+      .map((c) => c.get({ plain: true }))
+      .map((c) => ({
+        ...c,
+        apps: (c.apps || [])
+          .filter((a) => a.isPublic)
+          .map((a) => redactAppForGuest(a)),
+      }));
+  }
+
+  const icons = iconPathsFor(
+    output.flatMap((c) => (c.apps || []).map((a) => a.icon))
+  );
+
+  res.status(200).json({
+    success: true,
+    data: output,
+    icons,
+  });
+});
+
+module.exports = getAllAppCategories;

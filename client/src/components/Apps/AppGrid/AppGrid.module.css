@@ -1,0 +1,77 @@
+/* Column counts come from config (Settings -> Interface -> Layout) via the
+   --apps-cols-* variables set by App.tsx. The fallbacks match the previous
+   hardcoded ramp, so the grid renders identically before the variables are
+   applied. Lower breakpoints are capped at the configured value in JS, so a
+   narrower screen never shows more columns than the wide-screen setting. */
+.AppGrid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 12px;
+  grid-auto-rows: var(--app-card-uniform-height, 1fr);
+  align-items: stretch;
+}
+
+:global([data-measuring='true']) .AppGrid {
+  grid-auto-rows: auto;
+}
+
+.AppCategoryGroups {
+  display: flex;
+  flex-direction: column;
+}
+
+.AppCategoryGroup {
+  margin-bottom: 26px;
+}
+
+.AppCategoryGroup:last-child {
+  margin-bottom: 0;
+}
+
+.AppCategoryHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.AppCategoryTitle {
+  color: var(--color-accent);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.AppCategoryRule {
+  flex: 1;
+  height: 1px;
+  background-color: var(--ignis-border);
+  opacity: 1;
+}
+
+.AppCategoryEmpty {
+  color: var(--ignis-muted);
+  font-size: 0.9em;
+  margin-bottom: 20px;
+}
+
+@media (min-width: 430px) {
+  .AppGrid {
+    grid-template-columns: repeat(var(--apps-cols-sm, 2), minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 670px) {
+  .AppGrid {
+    grid-template-columns: repeat(var(--apps-cols-md, 3), minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .AppGrid {
+    grid-template-columns: repeat(var(--apps-cols-lg, 4), minmax(0, 1fr));
+  }
+}

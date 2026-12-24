@@ -1,0 +1,39 @@
+.Container {
+  width: 100%;
+  padding: 20px;
+  margin: 0 auto;
+}
+
+/* .Container {
+  width: 60%;
+  margin: 0 auto;
+  padding: 20px;
+  padding-top: 20px;
+} */
+
+/* 320px — 480px: Mobile devices.
+481px — 768px: iPads, Tablets.
+769px — 1024px: Small screens, laptops.
+1025px — 1200px: Desktops, large screens.
+1201px and more — Extra large screens, TV. */
+
+@media (min-width: 769px) {
+  .Container {
+    /* padding: 25px 40px; */
+    width: 90%;
+  }
+}
+
+@media (min-width: 1201px) {
+  .Container {
+    /* Percentage-based and centered so the content scales with the viewport.
+       A fixed side padding here (e.g. 250px) stays constant in CSS px while
+       Ctrl+ zoom shrinks the effective viewport, squeezing the grid inward.
+       --dashboard-width is set from config (Settings -> Interface) by App.tsx;
+       the fallback matches the uiSettingsTemplate default. */
+    width: var(--dashboard-width, 75%);
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 50px 0;
+  }
+}

@@ -1,0 +1,201 @@
+import { lazy, Suspense, memo, useLayoutEffect, useRef } from 'react';
+import classes from './AppGrid.module.css';
+import { Link } from 'react-router-dom';
+import { App, AppCategory } from '../../../interfaces/App';
+
+import { AppCard } from '../AppCard/AppCard';
+import { Message } from '../../UI';
+import { hasStoredToken } from '../../../utility';
+
+// Reordering (and therefore @dnd-kit) is only possible for authenticated users,
+// so the sortable grid is split into its own lazy chunk. The plain grid is the
+// Suspense fallback, so there is no layout shift while it loads.
+const loadAppGridSortable = () => import('./AppGridSortable');
+
+// With a stored token the sortable grid will almost certainly be needed, so
+// start downloading it now rather than after the token is validated. Guests
+// never download it.
+if (hasStoredToken()) void loadAppGridSortable().catch(() => {});
+
+const AppGridSortable = lazy(() =>
+  loadAppGridSortable().then((m) => ({ default: m.AppGridSortable }))
+);
+
+interface Props {
+  apps: App[];
+  appCategories?: AppCategory[];
+  totalApps?: number;
+  searching: boolean;
+  fromHomepage?: boolean;
+  // When true (homescreen, authenticated, custom order), the pinned cards can
+  // be drag-reordered. Other usages (/applications grid) leave this unset.
+  sortable?: boolean;
+}
+
+interface AppGroup {
+  key: string;
+  name: string;
+  apps: App[];
+}
+
+const AppGridComponent = (props: Props): JSX.Element => {
+  const { appCategories = [], fromHomepage = false } = props;
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    let rafId = 0;
+    let lastWidth = container.clientWidth;
+
+    const syncUniformHeight = (): void => {
+      container.setAttribute('data-measuring', 'true');
+      container.style.removeProperty('--app-card-uniform-height');
+      const cards = container.querySelectorAll<HTMLElement>(
+        'a[data-app-card], a[class*="_AppCard_"]'
+      );
+      let maxHeight = 0;
+      cards.forEach((card) => {
+        const h = card.getBoundingClientRect().height;
+        if (h > maxHeight) maxHeight = h;
+      });
+      container.removeAttribute('data-measuring');
+      if (maxHeight > 0) {
+        container.style.setProperty(
+          '--app-card-uniform-height',
+          `${Math.ceil(maxHeight)}px`
+        );
+      }
+    };
+
+    const scheduleSync = (): void => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(syncUniformHeight);
+    };
+
+    syncUniformHeight();
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width ?? container.clientWidth;
+      if (Math.abs(w - lastWidth) < 0.5) return;
+      lastWidth = w;
+      scheduleSync();
+    });
+    ro.observe(container);
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(scheduleSync).catch(() => undefined);
+    }
+
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
+  }, [props.apps, appCategories, props.searching, fromHomepage]);
+
+  // Empty states (unchanged from the presentational version).
+  if (!(props.searching || props.apps.length)) {
+    return props.totalApps ? (
+      <Message>
+        There are no pinned applications. You can pin them from the{' '}
+        <Link to="/applications">/applications</Link> menu
+      </Message>
+    ) : (
+      <Message>
+        You don't have any applications. You can add a new one from{' '}
+        <Link to="/applications">/applications</Link> menu
+      </Message>
+    );
+  }
+
+  if (!props.apps.length) {
+    return <Message>No apps match your search criteria</Message>;
+  }
+
+  const renderGrid = (items: App[]): JSX.Element => {
+    const grid = (
+      <div className={classes.AppGrid}>
+        {items.map((app: App): JSX.Element => (
+          <AppCard key={app.id} app={app} />
+        ))}
+      </div>
+    );
+
+    if (!props.sortable) return grid;
+
+    return (
+      <Suspense fallback={grid}>
+        <AppGridSortable apps={items} />
+      </Suspense>
+    );
+  };
+
+  if (!appCategories.length) {
+    return <div ref={containerRef}>{renderGrid(props.apps)}</div>;
+  }
+
+  const knownCategoryIds = new Set(appCategories.map((c) => c.id));
+  const visibleCategories =
+    fromHomepage && !props.searching
+      ? appCategories.filter((c) => c.isPinned)
+      : appCategories;
+
+  const groups: AppGroup[] = [];
+
+  for (const category of visibleCategories) {
+    const categoryApps = props.apps.filter(
+      (app) => app.categoryId === category.id
+    );
+    if (categoryApps.length > 0 || (!fromHomepage && !props.searching)) {
+      groups.push({
+        key: `cat-${category.id}`,
+        name: category.name,
+        apps: categoryApps,
+      });
+    }
+  }
+
+  const uncategorizedApps = props.apps.filter(
+    (app) => app.categoryId == null || !knownCategoryIds.has(app.categoryId)
+  );
+  if (uncategorizedApps.length > 0) {
+    groups.push({
+      key: 'cat-other',
+      name: 'Other',
+      apps: uncategorizedApps,
+    });
+  }
+
+  if (!groups.length) {
+    if (props.searching) {
+      return <Message>No apps match your search criteria</Message>;
+    }
+    return (
+      <Message>
+        There are no pinned applications. You can pin them from the{' '}
+        <Link to="/applications">/applications</Link> menu
+      </Message>
+    );
+  }
+
+  return (
+    <div ref={containerRef} className={classes.AppCategoryGroups}>
+      {groups.map((group) => (
+        <div key={group.key} className={classes.AppCategoryGroup}>
+          <div className={classes.AppCategoryHeader}>
+            <h3 className={classes.AppCategoryTitle}>{group.name}</h3>
+            <span className={classes.AppCategoryRule} aria-hidden="true" />
+          </div>
+          {group.apps.length > 0 ? (
+            renderGrid(group.apps)
+          ) : (
+            <p className={classes.AppCategoryEmpty}>
+              No applications in this category
+            </p>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+};
+
+export const AppGrid = memo(AppGridComponent);

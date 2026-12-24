@@ -1,0 +1,8 @@
+.SectionHeadline {
+  text-transform: uppercase;
+  color: var(--color-primary);
+  font-weight: 900;
+  font-size: 20px;
+  letter-spacing: 0.04em;
+  margin-bottom: 16px;
+}

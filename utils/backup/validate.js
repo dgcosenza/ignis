@@ -1,0 +1,45 @@
+const { isDangerousUrl } = require('../urlSafety');
+
+const SCHEMA_VERSION = 1;
+
+// Validate a parsed backup envelope. Pure — no I/O. Returns { ok: true } or
+// { ok: false, error }.
+const validateBackup = (obj) => {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+    return { ok: false, error: 'Not a valid Ignis/Flame backup file.' };
+  }
+  if (obj.flameBackup !== true && obj.ignisBackup !== true) {
+    return { ok: false, error: 'This file is not a valid Ignis/Flame backup.' };
+  }
+  if (obj.schemaVersion !== SCHEMA_VERSION) {
+    return {
+      ok: false,
+      error: `Unsupported backup version (${obj.schemaVersion}). This Ignis release expects version ${SCHEMA_VERSION}.`,
+    };
+  }
+  if (!obj.data || typeof obj.data !== 'object' || Array.isArray(obj.data)) {
+    return { ok: false, error: 'Backup is missing its data section.' };
+  }
+  for (const key of ['apps', 'appCategories', 'categories', 'bookmarks']) {
+    if (obj.data[key] !== undefined && !Array.isArray(obj.data[key])) {
+      return { ok: false, error: `Backup field "${key}" must be a list.` };
+    }
+  }
+  for (const key of ['apps', 'bookmarks']) {
+    for (const item of obj.data[key] || []) {
+      if (
+        item &&
+        (isDangerousUrl(item.url) ||
+          (key === 'apps' && isDangerousUrl(item.statusCheckUrl)))
+      ) {
+        return {
+          ok: false,
+          error: `Backup contains an item in "${key}" with an unsafe URL scheme.`,
+        };
+      }
+    }
+  }
+  return { ok: true };
+};
+
+module.exports = { SCHEMA_VERSION, validateBackup };

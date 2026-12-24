@@ -1,0 +1,93 @@
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 400;
+  src: local(''),
+    url('./assets/fonts/Roboto/roboto-v29-latin-regular.woff2') format('woff2'),
+    url('./assets/fonts/Roboto/roboto-v29-latin-regular.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 500;
+  src: local(''),
+    url('./assets/fonts/Roboto/roboto-v29-latin-500.woff2') format('woff2'),
+    url('./assets/fonts/Roboto/roboto-v29-latin-500.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 900;
+  src: local(''),
+    url('./assets/fonts/Roboto/roboto-v29-latin-900.woff2') format('woff2'),
+    url('./assets/fonts/Roboto/roboto-v29-latin-900.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 700;
+  src: local(''),
+    url('./assets/fonts/Roboto/roboto-v29-latin-700.woff2') format('woff2'),
+    url('./assets/fonts/Roboto/roboto-v29-latin-700.woff') format('woff');
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  --color-background: #0b1020;
+  --color-primary: #e6edf7;
+  --color-accent: #60a5fa;
+  --spacing-ui: 10px;
+  --ignis-surface: color-mix(in srgb, var(--color-background) 92%, var(--color-primary) 8%);
+  --ignis-surface-2: color-mix(in srgb, var(--color-background) 86%, var(--color-primary) 14%);
+  --ignis-border: color-mix(in srgb, var(--color-background) 78%, var(--color-accent) 22%);
+  --ignis-muted: color-mix(in srgb, var(--color-primary) 62%, var(--color-background) 38%);
+  --ignis-info-fg: color-mix(in srgb, var(--color-accent) 72%, var(--color-primary) 28%);
+  --ignis-ok-fg: #4ade80;
+  --ignis-fail-fg: #f87171;
+
+  background-color: var(--color-background);
+  color: var(--color-primary);
+  transition: background-color 0.3s;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
+  font-size: 14px;
+}
+
+body[data-theme-preset='ignis-midnight'] {
+  --ignis-surface: #121a2f;
+  --ignis-surface-2: #18233f;
+  --ignis-border: #253457;
+  --ignis-muted: #93a4c3;
+  --ignis-info-fg: #93c5fd;
+  --ignis-ok-fg: #4ade80;
+  --ignis-fail-fg: #f87171;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-accent) 28%, transparent);
+  color: var(--color-primary);
+}
+
+a {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+input,
+select,
+textarea {
+  border-color: var(--ignis-border);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--color-accent);
+}

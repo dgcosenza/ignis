@@ -1,0 +1,34 @@
+.SettingsButton {
+  width: 35px;
+  height: 35px;
+  background-color: var(--ignis-surface);
+  border: 1px solid var(--ignis-border);
+  border-radius: 50%;
+  position: fixed;
+  bottom: var(--spacing-ui);
+  left: var(--spacing-ui);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  opacity: 0.78;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  transition: all 0.2s ease;
+  visibility: hidden;
+}
+
+.SettingsButton:hover {
+  cursor: pointer;
+  background-color: var(--ignis-surface-2);
+  border-color: var(--color-accent);
+  opacity: 1;
+}
+
+@media (min-width: 769px) {
+  .SettingsButton {
+    visibility: visible;
+  }
+}
+
+.HomeSpace {
+  height: 20px;
+}
