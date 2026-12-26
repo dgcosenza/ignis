@@ -13,8 +13,14 @@ const storage = multer.diskStorage({
   filename: (req, file, cb) => {
     // basename() strips any path components so a crafted originalname like
     // "../../server.js" can't escape the uploads directory (path traversal).
-    const safeName = path.basename(file.originalname);
-    cb(null, Date.now() + '--' + safeName);
+    // Replacing non-allowlisted chars also avoids spaces, #, ?, % in URLs.
+    const ext = path.extname(file.originalname).toLowerCase();
+    const stem = path
+      .basename(file.originalname, path.extname(file.originalname))
+      .replace(/[^a-zA-Z0-9._-]/g, '_')
+      .replace(/^\.+/, '')
+      .slice(0, 80) || 'icon';
+    cb(null, `${Date.now()}--${stem}${ext}`);
   },
 });
 

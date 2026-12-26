@@ -6,17 +6,19 @@ const { markActive } = require('../../utils/activity');
 const { redactAppForGuest } = require('../../utils/redactApp');
 const { iconPathsFor } = require('../../utils/iconPaths');
 const { appVisibility } = require('../../utils/appVisibility');
+const { safeOrderField } = require('../../utils/ordering');
 
 // Build findAll options. Columns are qualified with the App alias because the
 // guest query left-joins app_categories, which also has name/orderId columns.
 const buildAppQuery = (isAuthenticated, orderType, AppCategoryModel) => {
   const { where, include } = appVisibility(isAuthenticated, AppCategoryModel);
+  const safeOrder = safeOrderField(orderType);
 
   const order =
-    orderType == 'name'
+    safeOrder == 'name'
       ? [[Sequelize.fn('lower', Sequelize.col('App.name')), 'ASC']]
       : [
-          [orderType, 'ASC'],
+          [safeOrder, 'ASC'],
           ['id', 'ASC'],
         ];
 

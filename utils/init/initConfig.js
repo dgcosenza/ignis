@@ -1,4 +1,4 @@
-const { copyFile, readFile, writeFile } = require('fs/promises');
+const { chmod, copyFile, readFile, writeFile } = require('fs/promises');
 const checkFileExists = require('../checkFileExists');
 const initialConfig = require('./initialConfig.json');
 
@@ -48,7 +48,10 @@ const initConfig = async () => {
 
   parsedConfig = applyConfigMigrations(parsedConfig);
 
-  await writeFile('data/config.json', JSON.stringify(parsedConfig));
+  await writeFile('data/config.json', JSON.stringify(parsedConfig), {
+    mode: 0o600,
+  });
+  await chmod('data/config.json', 0o600).catch(() => {});
 };
 
 initConfig.applyConfigMigrations = applyConfigMigrations;

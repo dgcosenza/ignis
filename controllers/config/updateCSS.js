@@ -1,14 +1,20 @@
 const asyncWrapper = require('../../middleware/asyncWrapper');
+const ErrorResponse = require('../../utils/ErrorResponse');
 const File = require('../../utils/File');
 const { join } = require('path');
 const fs = require('fs');
 
 // @desc      Update custom CSS file
 // @route     PUT /api/config/0/css
-// @access    Public
+// @access    Private
 const updateCSS = asyncWrapper(async (req, res, next) => {
+  const styles = req.body && req.body.styles;
+  if (typeof styles !== 'string') {
+    return next(new ErrorResponse('styles must be a string', 400));
+  }
+
   const file = new File(join(__dirname, '../../public/flame.css'));
-  file.write(req.body.styles, false);
+  file.write(styles, false);
 
   // Copy file to docker volume
   fs.copyFileSync(

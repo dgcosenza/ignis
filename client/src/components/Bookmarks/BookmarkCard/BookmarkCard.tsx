@@ -18,7 +18,7 @@ import {
   iconParser,
   isImage,
   isSvg,
-  isUrl,
+  resolveSafeIconUrl,
   urlParser,
 } from '../../../utility';
 
@@ -81,26 +81,30 @@ const BookmarkCardComponent = (props: Props): JSX.Element => {
                 </div>
               );
             } else if (isImage(icon)) {
-              const source = isUrl(icon) ? icon : `/uploads/${icon}`;
+              const source = resolveSafeIconUrl(icon);
 
-              iconEl = (
-                <div className={classes.BookmarkIcon}>
-                  <img
-                    src={source}
-                    alt={`${name} icon`}
-                    className={classes.CustomIcon}
-                    draggable={false}
-                  />
-                </div>
-              );
+              if (source) {
+                iconEl = (
+                  <div className={classes.BookmarkIcon}>
+                    <img
+                      src={source}
+                      alt={`${name} icon`}
+                      className={classes.CustomIcon}
+                      draggable={false}
+                    />
+                  </div>
+                );
+              }
             } else if (isSvg(icon)) {
-              const source = isUrl(icon) ? icon : `/uploads/${icon}`;
+              const source = resolveSafeIconUrl(icon);
 
-              iconEl = (
-                <div className={classes.BookmarkIcon}>
-                  <SafeSvgIcon src={source} className={classes.BookmarkIconSvg} />
-                </div>
-              );
+              if (source) {
+                iconEl = (
+                  <div className={classes.BookmarkIcon}>
+                    <SafeSvgIcon src={source} className={classes.BookmarkIconSvg} />
+                  </div>
+                );
+              }
             } else {
               iconEl = (
                 <div className={classes.BookmarkIcon}>
@@ -114,7 +118,7 @@ const BookmarkCardComponent = (props: Props): JSX.Element => {
             <a
               href={redirectUrl}
               target={bookmarksSameTab ? '' : '_blank'}
-              rel="noreferrer"
+              rel="noopener noreferrer"
               key={`bookmark-${bookmark.id}`}
               // See AppCard: disable native drag so Firefox doesn't hijack the
               // drag from dnd-kit (which would otherwise open the bookmark).

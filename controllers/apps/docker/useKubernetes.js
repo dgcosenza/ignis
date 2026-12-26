@@ -3,6 +3,7 @@ const Logger = require('../../../utils/Logger');
 const logger = new Logger();
 const { isDangerousUrl } = require('../../../utils/urlSafety');
 const loadConfig = require('../../../utils/loadConfig');
+const { safeOrderField } = require('../../../utils/ordering');
 const { computeSyncPlan } = require('../../../utils/syncDiff');
 const applySyncPlan = require('../../../utils/applySyncPlan');
 
@@ -62,7 +63,9 @@ const useKubernetes = async () => {
         }));
 
       // --- Sync db with discovered apps ---
-      const currentApps = await App.findAll({ order: [[orderType, 'ASC']] });
+      const currentApps = await App.findAll({
+        order: [[safeOrderField(orderType), 'ASC']],
+      });
 
       const plan = computeSyncPlan(currentApps, kubernetesApps, {
         source: 'kubernetes',

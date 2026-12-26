@@ -3,6 +3,7 @@ const App = require('../../models/App');
 const { Sequelize } = require('sequelize');
 const loadConfig = require('../../utils/loadConfig');
 const syncContainers = require('../../utils/syncApps');
+const { safeOrderField } = require('../../utils/ordering');
 
 // @desc      Trigger an immediate Docker/Kubernetes app sync, then return apps
 // @route     POST /api/apps/sync
@@ -11,11 +12,12 @@ const syncApps = asyncWrapper(async (req, res, next) => {
   await syncContainers();
 
   const { useOrdering: orderType } = await loadConfig();
+  const safeOrder = safeOrderField(orderType);
 
   const order =
-    orderType == 'name'
+    safeOrder == 'name'
       ? [[Sequelize.fn('lower', Sequelize.col('name')), 'ASC']]
-      : [[orderType, 'ASC']];
+      : [[safeOrder, 'ASC']];
 
   const apps = await App.findAll({ order });
 

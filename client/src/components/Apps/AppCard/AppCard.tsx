@@ -7,7 +7,7 @@ import {
   iconParser,
   isImage,
   isSvg,
-  isUrl,
+  resolveSafeIconUrl,
   urlParser,
 } from '../../../utility';
 
@@ -48,23 +48,27 @@ const AppCardComponent = ({
       />
     );
   } else if (isImage(icon)) {
-    const source = isUrl(icon) ? icon : `/uploads/${icon}`;
+    const source = resolveSafeIconUrl(icon);
 
-    iconEl = (
+    iconEl = source ? (
       <img
         src={source}
         alt={`${app.name} icon`}
         className={classes.CustomIcon}
         draggable={false}
       />
+    ) : (
+      <Icon icon={iconParser('cancel')} />
     );
   } else if (isSvg(icon)) {
-    const source = isUrl(icon) ? icon : `/uploads/${icon}`;
+    const source = resolveSafeIconUrl(icon);
 
-    iconEl = (
+    iconEl = source ? (
       <div className={classes.CustomIcon}>
         <SafeSvgIcon src={source} className={classes.CustomIcon} />
       </div>
+    ) : (
+      <Icon icon={iconParser('cancel')} />
     );
   } else {
     iconEl = <Icon icon={iconParser(icon)} />;
@@ -74,7 +78,7 @@ const AppCardComponent = ({
     <a
       href={redirectUrl}
       target={appsSameTab ? '' : '_blank'}
-      rel="noreferrer"
+      rel="noopener noreferrer"
       className={classes.AppCard}
       data-app-card="true"
       // Disable the browser's native link/image drag. In Firefox a draggable

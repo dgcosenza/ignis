@@ -120,7 +120,8 @@ router.get('/latest', auth, async (req, res) => {
       throw new Error('Remote URL scheme not allowed');
     }
     const remoteVersion = await loadVersion(url, forceOpts(req));
-    res.json({ success: true, data: { remoteVersion, remoteUrl: url, isDefault } });
+    const remoteUrl = isDefault || req.isAuthenticated ? url : '';
+    res.json({ success: true, data: { remoteVersion, remoteUrl, isDefault } });
   } catch (error) {
     console.error('Update check failed:', error && error.message);
     res.status(502).json({ success: false, error: 'Update check failed' });

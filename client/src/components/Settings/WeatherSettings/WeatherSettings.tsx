@@ -129,7 +129,11 @@ export const WeatherSettings = (): JSX.Element => {
         />
         <span>
           Using
-          <a href="https://www.weatherapi.com/pricing.aspx" target="blank">
+          <a
+            href="https://www.weatherapi.com/pricing.aspx"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             {' '}
             Weather API
           </a>

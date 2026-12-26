@@ -4,25 +4,27 @@ const Bookmark = require('../../models/Bookmark');
 const { Sequelize } = require('sequelize');
 const loadConfig = require('../../utils/loadConfig');
 const { iconPathsFor } = require('../../utils/iconPaths');
+const { safeOrderField } = require('../../utils/ordering');
 
 // @desc      Get all categories
 // @route     GET /api/categories
 // @access    Public
 const getAllCategories = asyncWrapper(async (req, res, next) => {
   const { useOrdering: orderType } = await loadConfig();
+  const safeOrder = safeOrderField(orderType);
 
   // categories visibility
   const where = req.isAuthenticated ? {} : { isPublic: true };
 
   const order =
-    orderType == 'name'
+    safeOrder == 'name'
       ? [
           [Sequelize.fn('lower', Sequelize.col('Category.name')), 'ASC'],
           [Sequelize.fn('lower', Sequelize.col('bookmarks.name')), 'ASC'],
         ]
       : [
-          [orderType, 'ASC'],
-          [{ model: Bookmark, as: 'bookmarks' }, orderType, 'ASC'],
+          [safeOrder, 'ASC'],
+          [{ model: Bookmark, as: 'bookmarks' }, safeOrder, 'ASC'],
         ];
 
   // Note: the `section` column only exists on the tuna-combo fork's schema; on

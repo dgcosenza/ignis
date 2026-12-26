@@ -221,7 +221,11 @@ export const BookmarksForm = ({
           />
           <span>
             Use icon name from MDI or pass a valid URL.
-            <a href="https://materialdesignicons.com/" target="blank">
+            <a
+              href="https://materialdesignicons.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               {' '}
               Click here for reference
             </a>

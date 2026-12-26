@@ -3,16 +3,18 @@ const Bookmark = require('../../models/Bookmark');
 const { Sequelize } = require('sequelize');
 const loadConfig = require('../../utils/loadConfig');
 const { bookmarkVisibility } = require('../../utils/bookmarkVisibility');
+const { safeOrderField } = require('../../utils/ordering');
 
 // Build findAll options. Columns are qualified with the Bookmark alias because the
 // guest query joins categories, which also has name/orderId columns. Pure + testable.
 const buildBookmarkQuery = (isAuthenticated, orderType, CategoryModel) => {
   const { where, include } = bookmarkVisibility(isAuthenticated, CategoryModel);
+  const safeOrder = safeOrderField(orderType);
 
   const order =
-    orderType == 'name'
+    safeOrder == 'name'
       ? [[Sequelize.fn('lower', Sequelize.col('Bookmark.name')), 'ASC']]
-      : [[orderType, 'ASC']];
+      : [[safeOrder, 'ASC']];
 
   return { order, where, include };
 };

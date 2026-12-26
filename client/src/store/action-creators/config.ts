@@ -123,7 +123,7 @@ export const deleteQuery =
   (prefix: string) => async (dispatch: Dispatch<DeleteQueryAction>) => {
     try {
       const res = await http.delete<ApiResponse<Query[]>>(
-        `/api/queries/${prefix}`,
+        `/api/queries/${encodeURIComponent(prefix)}`,
         {
           headers: applyAuth(),
         }
@@ -143,7 +143,7 @@ export const updateQuery =
   async (dispatch: Dispatch<UpdateQueryAction>) => {
     try {
       const res = await http.put<ApiResponse<Query[]>>(
-        `/api/queries/${oldPrefix}`,
+        `/api/queries/${encodeURIComponent(oldPrefix)}`,
         query,
         {
           headers: applyAuth(),

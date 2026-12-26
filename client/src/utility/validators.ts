@@ -1,3 +1,5 @@
+import { isDangerousUrl } from './urlSafety';
+
 export const isUrlOrIp = (data: string): boolean => {
   const regex =
     /^(http:\/\/www\.|https:\/\/www\.|http:\/\/|https:\/\/)?[a-z0-9]+([\-\.]{1}[a-z0-9]+)*\.[a-z]{2,5}(:[0-9]{1,5})?(\/.*)?|^((http:\/\/www\.|https:\/\/www\.|http:\/\/|https:\/\/)?([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$/i;
@@ -19,13 +21,24 @@ export const isUrl = (data: string): boolean => {
 };
 
 export const isImage = (data: string): boolean => {
-  const regex = /.(jpeg|jpg|png|ico)$/i;
+  const regex = /\.(jpeg|jpg|png|ico)$/i;
 
   return regex.test(data);
 };
 
 export const isSvg = (data: string): boolean => {
-  const regex = /.(svg)$/i;
+  const regex = /\.(svg)$/i;
 
   return regex.test(data);
+};
+
+// Resolve an image/SVG icon field to a safe src URL, rejecting dangerous
+// schemes and path traversal characters in uploaded filenames.
+export const resolveSafeIconUrl = (icon: string): string | null => {
+  if (!icon || isDangerousUrl(icon)) return null;
+  if (isUrl(icon)) {
+    return /^https?:\/\//i.test(icon) ? icon : `https://${icon}`;
+  }
+  if (/[/\\?#]|\.\./.test(icon)) return null;
+  return `/uploads/${encodeURIComponent(icon)}`;
 };

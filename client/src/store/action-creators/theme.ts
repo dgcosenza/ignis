@@ -88,7 +88,7 @@ export const deleteTheme =
   (name: string) => async (dispatch: Dispatch<DeleteThemeAction>) => {
     try {
       const res = await http.delete<ApiResponse<Theme[]>>(
-        `/api/themes/${name}`,
+        `/api/themes/${encodeURIComponent(name)}`,
         { headers: applyAuth() }
       );
 
@@ -122,7 +122,7 @@ export const updateTheme =
   async (dispatch: Dispatch<UpdateThemeAction>) => {
     try {
       const res = await http.put<ApiResponse<Theme[]>>(
-        `/api/themes/${originalName}`,
+        `/api/themes/${encodeURIComponent(originalName)}`,
         theme,
         { headers: applyAuth() }
       );

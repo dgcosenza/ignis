@@ -2,19 +2,14 @@ const asyncWrapper = require('../../middleware/asyncWrapper');
 const ErrorResponse = require('../../utils/ErrorResponse');
 const Category = require('../../models/Category');
 const Bookmark = require('../../models/Bookmark');
+const { sequelize } = require('../../db');
 
 // @desc      Delete category
 // @route     DELETE /api/categories/:id
-// @access    Public
+// @access    Private
 const deleteCategory = asyncWrapper(async (req, res, next) => {
   const category = await Category.findOne({
     where: { id: req.params.id },
-    include: [
-      {
-        model: Bookmark,
-        as: 'bookmarks',
-      },
-    ],
   });
 
   if (!category) {
@@ -26,14 +21,15 @@ const deleteCategory = asyncWrapper(async (req, res, next) => {
     );
   }
 
-  category.bookmarks.forEach(async (bookmark) => {
+  await sequelize.transaction(async (t) => {
     await Bookmark.destroy({
-      where: { id: bookmark.id },
+      where: { categoryId: category.id },
+      transaction: t,
     });
-  });
-
-  await Category.destroy({
-    where: { id: req.params.id },
+    await Category.destroy({
+      where: { id: category.id },
+      transaction: t,
+    });
   });
 
   res.status(200).json({

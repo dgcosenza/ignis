@@ -5,25 +5,27 @@ const { Sequelize } = require('sequelize');
 const loadConfig = require('../../utils/loadConfig');
 const { redactAppForGuest } = require('../../utils/redactApp');
 const { iconPathsFor } = require('../../utils/iconPaths');
+const { safeOrderField } = require('../../utils/ordering');
 
 // @desc      Get all application categories
 // @route     GET /api/app-categories
 // @access    Public
 const getAllAppCategories = asyncWrapper(async (req, res, next) => {
   const { useOrdering: orderType } = await loadConfig();
+  const safeOrder = safeOrderField(orderType);
 
   const where = req.isAuthenticated ? {} : { isPublic: true };
 
   const order =
-    orderType == 'name'
+    safeOrder == 'name'
       ? [
           [Sequelize.fn('lower', Sequelize.col('AppCategory.name')), 'ASC'],
           [Sequelize.fn('lower', Sequelize.col('apps.name')), 'ASC'],
         ]
       : [
-          [orderType, 'ASC'],
+          [safeOrder, 'ASC'],
           ['id', 'ASC'],
-          [{ model: App, as: 'apps' }, orderType, 'ASC'],
+          [{ model: App, as: 'apps' }, safeOrder, 'ASC'],
           [{ model: App, as: 'apps' }, 'id', 'ASC'],
         ];
 

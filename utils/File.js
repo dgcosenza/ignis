@@ -16,12 +16,16 @@ class File {
     }
   }
 
-  write(data, isJSON) {
+  write(data, isJSON, options) {
     this.content = data;
     fs.writeFileSync(
       this.path,
-      isJSON ? JSON.stringify(this.content) : this.content
+      isJSON ? JSON.stringify(this.content) : this.content,
+      options
     );
+    if (options && typeof options.mode === 'number') {
+      fs.chmodSync(this.path, options.mode);
+    }
   }
 }
 

@@ -11,6 +11,7 @@ const loadConfig = require('../loadConfig');
 const { SECRET_KEYS } = require('./secrets');
 const { buildBackup } = require('./serialize');
 const { pickKnownKeys } = require('../../controllers/config/updateConfig');
+const { safeOrderField } = require('../ordering');
 
 const CSS_PATH = path.join(__dirname, '../../public/flame.css');
 // Startup copies data/flame.css -> public/flame.css (see utils/init/initialFiles.json),
@@ -28,11 +29,12 @@ const writeCustomCss = (css) => {
 // Snapshot current state to data/backups/pre-import-<timestamp>.json so a bad
 // import is recoverable. Returns the file path written.
 const writeSafetyBackup = async () => {
-  fs.mkdirSync(BACKUP_DIR, { recursive: true });
+  fs.mkdirSync(BACKUP_DIR, { recursive: true, mode: 0o700 });
   const snapshot = await buildBackup();
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const filePath = path.join(BACKUP_DIR, `pre-import-${stamp}.json`);
-  fs.writeFileSync(filePath, JSON.stringify(snapshot));
+  fs.writeFileSync(filePath, JSON.stringify(snapshot), { mode: 0o600 });
+  fs.chmodSync(filePath, 0o600);
   return filePath;
 };
 
@@ -42,8 +44,11 @@ const writeSafetyBackup = async () => {
 const restoreConfig = async (importedConfig = {}) => {
   const current = await loadConfig();
   const merged = { ...current, ...pickKnownKeys(current, importedConfig) };
+  if ('useOrdering' in merged) {
+    merged.useOrdering = safeOrderField(merged.useOrdering);
+  }
   for (const key of SECRET_KEYS) merged[key] = current[key];
-  new File('data/config.json').write(merged, true);
+  new File('data/config.json').write(merged, true, { mode: 0o600 });
   loadConfig.setCache(merged);
 };
 
@@ -91,7 +96,7 @@ const applyBackup = async (envelope) => {
   } catch (err) {
     throw new ErrorResponse(
       `Import partially applied: database was restored but writing settings files failed (${err.message}). ` +
-        `Your previous data was snapshotted to ${safetyBackupPath} — re-import that file to recover.`,
+        `Your previous data was snapshotted to ${safetyBackupPath} - re-import that file to recover.`,
       500
     );
   }

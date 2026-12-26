@@ -4,6 +4,7 @@ const Logger = require('../../../utils/Logger');
 const logger = new Logger();
 const { isDangerousUrl } = require('../../../utils/urlSafety');
 const loadConfig = require('../../../utils/loadConfig');
+const { safeOrderField } = require('../../../utils/ordering');
 const { computeSyncPlan } = require('../../../utils/syncDiff');
 const applySyncPlan = require('../../../utils/applySyncPlan');
 
@@ -20,12 +21,20 @@ const CONTAINERS_FILTER = encodeURIComponent(
  */
 const buildDockerRequest = (host) => {
   const query = `/containers/json?filters=${CONTAINERS_FILTER}`;
-
-  if (/^https?:\/\//i.test(host)) {
-    return { url: `${host.replace(/\/+$/, '')}${query}` };
+  const trimmed = typeof host === 'string' ? host.trim() : '';
+  if (!trimmed) {
+    throw new Error('Docker host is empty');
   }
 
-  const base = host.replace(/\/+$/, '');
+  if (/^https?:\/\//i.test(trimmed)) {
+    return { url: `${trimmed.replace(/\/+$/, '')}${query}` };
+  }
+
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)) {
+    throw new Error('Unsupported Docker host scheme');
+  }
+
+  const base = trimmed.replace(/\/+$/, '');
 
   if (base.includes('localhost')) {
     return {
@@ -91,8 +100,9 @@ const useDocker = async () => {
   }
 
   if (containers) {
+    const safeOrder = safeOrderField(orderType);
     const apps = await App.findAll({
-      order: [[orderType, 'ASC']],
+      order: [[safeOrder, 'ASC']],
     });
 
     // Filter out containers without any annotations

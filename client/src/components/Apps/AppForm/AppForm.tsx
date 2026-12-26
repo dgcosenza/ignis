@@ -202,7 +202,11 @@ export const AppForm = ({ modalHandler }: Props): JSX.Element => {
           <span>
             Use an MDI name, an image URL, or <code>dashboard:&lt;name&gt;</code>{' '}
             for an app logo (e.g. <code>dashboard:plex</code>).
-            <a href="https://pictogrammers.com/library/mdi/" target="blank">
+            <a
+              href="https://pictogrammers.com/library/mdi/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               {' '}
               MDI reference
             </a>

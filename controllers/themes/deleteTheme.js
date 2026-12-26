@@ -3,12 +3,15 @@ const File = require('../../utils/File');
 
 // @desc      Delete theme
 // @route     DELETE /api/themes/:name
-// @access    Public
+// @access    Private
 const deleteTheme = asyncWrapper(async (req, res, next) => {
   const file = new File('data/themes.json');
   let content = JSON.parse(file.read());
 
-  content.themes = content.themes.filter((t) => t.name != req.params.name);
+  // Only allow deleting user-created custom themes; preserve built-in themes.
+  content.themes = content.themes.filter(
+    (t) => !t.isCustom || t.name !== req.params.name
+  );
   file.write(content, true);
 
   const userThemes = content.themes.filter((t) => t.isCustom);

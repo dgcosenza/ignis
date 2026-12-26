@@ -1,3 +1,21 @@
+### v1.0.3 (2026-12-26) - Security Hardening & Reliability Fixes
+
+**Security**
+- Enforce strict column allowlist (`orderId`, `name`, `createdAt`) on `useOrdering` across config updates, backup restores, and all Sequelize queries.
+- Validate custom search query templates and uploaded/external app & bookmark icons against dangerous URL schemes (`javascript:`, `vbscript:`, `data:`, `blob:`, `file:`) on create, update, and backup import; sanitize query/theme payloads and block modification or deletion of built-in themes.
+- Add rate limiting on `POST /api/auth/validate` and migrate `express-rate-limit` to the named `{ rateLimit }` export (eliminating runtime deprecation warnings).
+- Mask `dockerHost`, `updateUrl`, and non-default update check URLs for unauthenticated guests; strip credentials/query strings from remote fetch errors; restrict app status checks to `http:` and `https:` schemes.
+- Persist `data/config.json` and pre-import safety backups with `0600` file permissions (`0700` on `data/backups`).
+- Harden client icon/link handling: escape image/SVG extension regexes, reject path traversal in upload icon names, add `noopener,noreferrer` to `window.open` and external `target="_blank"` links, guard notification click URLs, and URL-encode dynamic theme/query path parameters.
+
+**Bug Fixes**
+- Fix `morgan` access log filter to check `req.originalUrl` so `/health` probes are actually skipped instead of flooding `/app/log/access.log`.
+- Guard `requireBody`, `updateCSS`, `buildDockerRequest`, and all reorder endpoints against malformed/missing payloads so invalid input returns HTTP 400 instead of HTTP 500.
+- Fix unawaited `forEach(async ...)` race in `deleteCategory` by wrapping bookmark and category deletion in a single Sequelize transaction.
+- Prevent partial bookmark updates from corrupting `categoryId`, and clean up uploaded icon files when validation rejects a request.
+
+---
+
 ### v1.0.1 (2026-12-24) — Accessibility & SEO 100/100 Polish
 
 **Accessibility**

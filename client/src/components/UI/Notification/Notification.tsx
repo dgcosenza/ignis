@@ -4,6 +4,7 @@ import { bindActionCreators } from 'redux';
 import { actionCreators } from '../../../store';
 
 import classes from './Notification.module.css';
+import { isDangerousUrl } from '../../../utility/urlSafety';
 
 interface Props {
   title: string;
@@ -38,8 +39,8 @@ export const Notification = (props: Props): JSX.Element => {
   }, []);
 
   const clickHandler = () => {
-    if (props.url) {
-      window.open(props.url, '_blank');
+    if (props.url && !isDangerousUrl(props.url)) {
+      window.open(props.url, '_blank', 'noopener,noreferrer');
     }
   };
 

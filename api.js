@@ -71,7 +71,10 @@ const accessLogStream = fs.createWriteStream(join(logDir, 'access.log'), {
 api.use(
   morgan('combined', {
     stream: accessLogStream,
-    skip: (req) => req.url === '/health',
+    skip: (req) => {
+      const path = (req.originalUrl || req.url || '').split('?')[0];
+      return path === '/health';
+    },
   })
 );
 

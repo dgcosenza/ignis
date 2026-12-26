@@ -1,3 +1,4 @@
+const fs = require('fs');
 const asyncWrapper = require('../../middleware/asyncWrapper');
 const App = require('../../models/App');
 const AppCategory = require('../../models/AppCategory');
@@ -5,6 +6,12 @@ const ErrorResponse = require('../../utils/ErrorResponse');
 const { isDangerousUrl } = require('../../utils/urlSafety');
 const loadConfig = require('../../utils/loadConfig');
 const runStatusChecks = require('../../utils/runStatusChecks');
+
+const cleanupUploadedFile = (file) => {
+  if (file && file.path) {
+    fs.promises.unlink(file.path).catch(() => {});
+  }
+};
 
 const ALLOWED_APP_FIELDS = [
   'name',
@@ -59,12 +66,18 @@ const createApp = asyncWrapper(async (req, res, next) => {
 
   let body = pickFields(req.body, ALLOWED_APP_FIELDS);
 
-  if (isDangerousUrl(body.url) || isDangerousUrl(body.statusCheckUrl)) {
+  if (
+    isDangerousUrl(body.url) ||
+    isDangerousUrl(body.statusCheckUrl) ||
+    isDangerousUrl(body.icon)
+  ) {
+    cleanupUploadedFile(req.file);
     return next(new ErrorResponse('Invalid URL scheme', 400));
   }
 
   const normalizedCat = await normalizeCategoryId(body.categoryId);
   if (normalizedCat.error) {
+    cleanupUploadedFile(req.file);
     return next(new ErrorResponse(normalizedCat.error, 400));
   }
   if (normalizedCat.provided) {

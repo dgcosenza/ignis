@@ -30,6 +30,7 @@ const validateBackup = (obj) => {
       if (
         item &&
         (isDangerousUrl(item.url) ||
+          isDangerousUrl(item.icon) ||
           (key === 'apps' && isDangerousUrl(item.statusCheckUrl)))
       ) {
         return {
@@ -37,6 +38,17 @@ const validateBackup = (obj) => {
           error: `Backup contains an item in "${key}" with an unsafe URL scheme.`,
         };
       }
+    }
+  }
+  if (obj.data.queries !== undefined && !Array.isArray(obj.data.queries)) {
+    return { ok: false, error: 'Backup field "queries" must be a list.' };
+  }
+  for (const query of obj.data.queries || []) {
+    if (query && isDangerousUrl(query.template)) {
+      return {
+        ok: false,
+        error: 'Backup contains a custom search query with an unsafe URL scheme.',
+      };
     }
   }
   return { ok: true };

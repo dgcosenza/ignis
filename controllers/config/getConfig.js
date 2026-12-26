@@ -15,6 +15,8 @@ const maskConfigForViewer = (config, isAuthenticated) => {
     WEATHER_API_KEY: '',
     lat: 0,
     long: 0,
+    dockerHost: '',
+    updateUrl: '',
     piholes: [],
     PIHOLE_SECRETS: {},
     calendars:

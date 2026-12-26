@@ -4,19 +4,21 @@ const Category = require('../../models/Category');
 const Bookmark = require('../../models/Bookmark');
 const { Sequelize } = require('sequelize');
 const loadConfig = require('../../utils/loadConfig');
+const { safeOrderField } = require('../../utils/ordering');
 
 // @desc      Get single category
 // @route     GET /api/categories/:id
 // @access    Public
 const getSingleCategory = asyncWrapper(async (req, res, next) => {
   const { useOrdering: orderType } = await loadConfig();
+  const safeOrder = safeOrderField(orderType);
 
   const visibility = req.isAuthenticated ? {} : { isPublic: true };
 
   const order =
-    orderType == 'name'
+    safeOrder == 'name'
       ? [[Sequelize.fn('lower', Sequelize.col('bookmarks.name')), 'ASC']]
-      : [[{ model: Bookmark, as: 'bookmarks' }, orderType, 'ASC']];
+      : [[{ model: Bookmark, as: 'bookmarks' }, safeOrder, 'ASC']];
 
   const category = await Category.findOne({
     where: { id: req.params.id, ...visibility },

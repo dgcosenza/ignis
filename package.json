@@ -1,6 +1,6 @@
 {
   "name": "ignis",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Ignis — Self-hosted startpage and categorized application dashboard, forked from Flame-Revamped",
   "main": "server.js",
   "repository": {

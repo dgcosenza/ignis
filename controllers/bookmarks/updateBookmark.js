@@ -1,7 +1,14 @@
+const fs = require('fs');
 const asyncWrapper = require('../../middleware/asyncWrapper');
 const ErrorResponse = require('../../utils/ErrorResponse');
 const Bookmark = require('../../models/Bookmark');
 const { isDangerousUrl } = require('../../utils/urlSafety');
+
+const cleanupUploadedFile = (file) => {
+  if (file && file.path) {
+    fs.promises.unlink(file.path).catch(() => {});
+  }
+};
 
 const ALLOWED_BOOKMARK_FIELDS = [
   'name',
@@ -19,13 +26,14 @@ const pickFields = (src, allowed) =>
 
 // @desc      Update bookmark
 // @route     PUT /api/bookmarks/:id
-// @access    Public
+// @access    Private
 const updateBookmark = asyncWrapper(async (req, res, next) => {
   let bookmark = await Bookmark.findOne({
     where: { id: req.params.id },
   });
 
   if (!bookmark) {
+    cleanupUploadedFile(req.file);
     return next(
       new ErrorResponse(
         `Bookmark with id of ${req.params.id} was not found`,
@@ -34,14 +42,21 @@ const updateBookmark = asyncWrapper(async (req, res, next) => {
     );
   }
 
-  if (isDangerousUrl(req.body.url)) {
+  if (isDangerousUrl(req.body?.url) || isDangerousUrl(req.body?.icon)) {
+    cleanupUploadedFile(req.file);
     return next(new ErrorResponse('Invalid URL scheme', 400));
   }
 
-  let body = {
-    ...pickFields(req.body, ALLOWED_BOOKMARK_FIELDS),
-    categoryId: parseInt(req.body.categoryId),
-  };
+  let body = pickFields(req.body, ALLOWED_BOOKMARK_FIELDS);
+
+  if ('categoryId' in body && body.categoryId !== undefined) {
+    const parsedCategoryId = Number(body.categoryId);
+    if (!Number.isInteger(parsedCategoryId) || parsedCategoryId < 1) {
+      cleanupUploadedFile(req.file);
+      return next(new ErrorResponse('Invalid categoryId', 400));
+    }
+    body.categoryId = parsedCategoryId;
+  }
 
   if (body.icon) {
     body.icon = body.icon.trim();

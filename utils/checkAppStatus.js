@@ -12,8 +12,13 @@ const PROBE_TIMEOUT_MS = 5000;
 
 // fetch refuses URLs with embedded credentials (http://user:pass@host). The
 // probe only needs any HTTP response (a 401 still means "up"), so drop them.
+// Only http: and https: URLs may be probed; other schemes (e.g. steam://,
+// ssh://, file://) are rejected up front.
 const withoutCredentials = (url) => {
   const u = new URL(url);
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') {
+    throw new Error('Unsupported status check protocol');
+  }
   u.username = '';
   u.password = '';
   return u.href;
