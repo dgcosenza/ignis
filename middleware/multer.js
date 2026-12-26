@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
+const ErrorResponse = require('../utils/ErrorResponse');
 
 if (!fs.existsSync('data/uploads')) {
   fs.mkdirSync('data/uploads', { recursive: true });
@@ -15,27 +16,50 @@ const storage = multer.diskStorage({
     // "../../server.js" can't escape the uploads directory (path traversal).
     // Replacing non-allowlisted chars also avoids spaces, #, ?, % in URLs.
     const ext = path.extname(file.originalname).toLowerCase();
-    const stem = path
-      .basename(file.originalname, path.extname(file.originalname))
-      .replace(/[^a-zA-Z0-9._-]/g, '_')
-      .replace(/^\.+/, '')
-      .slice(0, 80) || 'icon';
+    const stem =
+      path
+        .basename(file.originalname, path.extname(file.originalname))
+        .replace(/[^a-zA-Z0-9._-]/g, '_')
+        .replace(/^\.+/, '')
+        .slice(0, 80) || 'icon';
     cb(null, `${Date.now()}--${stem}${ext}`);
   },
 });
 
-const supportedTypes = ['jpg', 'jpeg', 'png', 'svg', 'svg+xml', 'x-icon'];
-const supportedExts = ['.jpg', '.jpeg', '.png', '.svg', '.ico'];
+const supportedMimes = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/svg+xml',
+  'image/x-icon',
+  'image/vnd.microsoft.icon',
+  'image/webp',
+]);
+const supportedExts = new Set([
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.svg',
+  '.ico',
+  '.webp',
+]);
 
 const fileFilter = (req, file, cb) => {
-  // Require BOTH a supported MIME type and a supported extension. The MIME type
-  // is client-controlled (spoofable), so the extension check is defense-in-depth
-  // on top of the /uploads sandbox (nosniff + restrictive CSP) in api.js.
-  const mimeOk = supportedTypes.includes(file.mimetype.split('/')[1]);
-  const extOk = supportedExts.includes(
-    path.extname(file.originalname).toLowerCase()
-  );
-  cb(null, mimeOk && extOk);
+  // Require BOTH an exact allowlisted full MIME type and a matching extension.
+  // The MIME type is client-controlled (spoofable), so the extension check is
+  // defense-in-depth on top of the /uploads sandbox (nosniff + restrictive CSP).
+  const mime =
+    typeof file.mimetype === 'string' ? file.mimetype.toLowerCase() : '';
+  const ext = path.extname(file.originalname || '').toLowerCase();
+  if (!supportedMimes.has(mime) || !supportedExts.has(ext)) {
+    return cb(
+      new ErrorResponse(
+        'Unsupported icon file type. Allowed formats: jpg, jpeg, png, svg, ico, webp',
+        400
+      )
+    );
+  }
+  cb(null, true);
 };
 
 const upload = multer({
@@ -45,4 +69,9 @@ const upload = multer({
   limits: { fileSize: 5 * 1024 * 1024, files: 1 },
 });
 
-module.exports = upload.single('icon');
+const uploadMiddleware = upload.single('icon');
+uploadMiddleware.fileFilter = fileFilter;
+uploadMiddleware.supportedMimes = supportedMimes;
+uploadMiddleware.supportedExts = supportedExts;
+
+module.exports = uploadMiddleware;

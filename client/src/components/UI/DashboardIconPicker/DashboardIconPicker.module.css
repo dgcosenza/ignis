@@ -29,11 +29,12 @@
   align-items: center;
   gap: 4px;
   padding: 6px;
-  background: rgba(0, 0, 0, 0.15);
-  border: none;
-  border-radius: 4px;
+  background: var(--ignis-surface);
+  border: 1px solid var(--ignis-border);
+  border-radius: 8px;
   cursor: pointer;
   color: var(--color-primary);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .IconBtn img {
@@ -51,5 +52,6 @@
 }
 
 .IconBtn:hover {
-  background: rgba(0, 0, 0, 0.3);
+  background: var(--ignis-surface-2);
+  border-color: var(--ignis-border-hover);
 }

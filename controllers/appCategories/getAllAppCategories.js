@@ -15,12 +15,17 @@ const getAllAppCategories = asyncWrapper(async (req, res, next) => {
   const safeOrder = safeOrderField(orderType);
 
   const where = req.isAuthenticated ? {} : { isPublic: true };
+  const appInclude = req.isAuthenticated
+    ? { model: App, as: 'apps' }
+    : { model: App, as: 'apps', where: { isPublic: true }, required: false };
 
   const order =
     safeOrder == 'name'
       ? [
           [Sequelize.fn('lower', Sequelize.col('AppCategory.name')), 'ASC'],
+          ['id', 'ASC'],
           [Sequelize.fn('lower', Sequelize.col('apps.name')), 'ASC'],
+          [{ model: App, as: 'apps' }, 'id', 'ASC'],
         ]
       : [
           [safeOrder, 'ASC'],
@@ -30,7 +35,7 @@ const getAllAppCategories = asyncWrapper(async (req, res, next) => {
         ];
 
   const categories = await AppCategory.findAll({
-    include: [{ model: App, as: 'apps' }],
+    include: [appInclude],
     order,
     where,
   });

@@ -57,7 +57,7 @@ export const dockerSettingsTemplate: DockerSettingsForm = {
 };
 
 export const themeSettingsTemplate: ThemeSettingsForm = {
-  defaultTheme: 'tron',
+  defaultTheme: '#E6EDF7;#60A5FA;#0B1020',
 };
 
 export const piholeSettingsTemplate: PiholeForm = {

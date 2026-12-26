@@ -40,12 +40,22 @@ export const ThemeEditor = (props: Props): JSX.Element => {
           <Fragment key={idx}>
             <span>{t.name}</span>
             <ActionIcons>
-              <span onClick={() => updateHandler(t)}>
+              <button
+                type="button"
+                onClick={() => updateHandler(t)}
+                aria-label={`Edit theme ${t.name}`}
+                title={`Edit ${t.name}`}
+              >
                 <Icon icon="mdiPencil" />
-              </span>
-              <span onClick={() => deleteHandler(t)}>
+              </button>
+              <button
+                type="button"
+                onClick={() => deleteHandler(t)}
+                aria-label={`Delete theme ${t.name}`}
+                title={`Delete ${t.name}`}
+              >
                 <Icon icon="mdiDelete" />
-              </span>
+              </button>
             </ActionIcons>
           </Fragment>
         ))}

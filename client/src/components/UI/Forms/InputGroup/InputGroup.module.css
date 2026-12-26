@@ -14,16 +14,39 @@
 .InputGroup textarea {
   margin: 8px 0;
   width: 100%;
-  border: none;
-  border-radius: 4px;
-  padding: 10px;
-  background-color: var(--color-primary);
-  color: var(--color-background);
+  border: 1px solid var(--ignis-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background-color: var(--ignis-surface);
+  color: var(--color-primary);
+  font: inherit;
+  transition: border-color 0.15s ease, background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.InputGroup input::placeholder,
+.InputGroup textarea::placeholder {
+  color: var(--ignis-muted);
+}
+
+.InputGroup input:hover,
+.InputGroup select:hover,
+.InputGroup textarea:hover {
+  border-color: var(--ignis-border-hover);
+}
+
+.InputGroup input:focus,
+.InputGroup select:focus,
+.InputGroup textarea:focus {
+  background-color: var(--ignis-surface-2);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--ignis-accent-glow);
+  outline: 2px solid transparent;
 }
 
 .InputGroup span {
   font-size: 12px;
-  color: var(--color-primary);
+  color: var(--ignis-muted);
 }
 
 .InputGroup span a {
@@ -32,6 +55,7 @@
 
 .InputGroup label {
   color: var(--color-primary);
+  font-weight: 500;
 }
 
 .InputGroup textarea {
@@ -40,9 +64,10 @@
 }
 
 .InputGroup input[type='color'] {
-  margin: 0;
-  padding: 0;
-  background-color: transparent;
+  margin: 6px 0;
+  padding: 2px;
+  height: 40px;
+  background-color: var(--ignis-surface);
 }
 
 .InputGroup input[type='color']:hover {

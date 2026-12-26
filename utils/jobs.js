@@ -3,17 +3,22 @@
 function scheduleAligned(intervalMs, task) {
   const delayMs = intervalMs - (Date.now() % intervalMs);
   let intervalId = null;
+  let cancelled = false;
   const timeoutId = setTimeout(() => {
+    if (cancelled) return;
     task();
+    if (cancelled) return;
     intervalId = setInterval(task, intervalMs);
   }, delayMs);
   return {
     cancel() {
+      cancelled = true;
       clearTimeout(timeoutId);
       if (intervalId !== null) clearInterval(intervalId);
     },
   };
 }
+
 const refreshWeather = require('./refreshWeather');
 const refreshWeatherIfStale = require('./refreshWeatherIfStale');
 const createWeatherTick = require('./weatherTick');
@@ -27,12 +32,20 @@ const Logger = require('./Logger');
 const loadConfig = require('./loadConfig');
 const logger = new Logger();
 
+const readStatusIntervalMs = async () => {
+  try {
+    const { statusCheckInterval } = await loadConfig();
+    return Math.max(15, Number(statusCheckInterval) || 60) * 1000;
+  } catch {
+    return 60 * 1000;
+  }
+};
+
 module.exports = async function () {
-  const { statusCheckInterval } = await loadConfig();
+  const initialIntervalMs = await readStatusIntervalMs();
 
   // One idle window shared by weather, app sync and status checks.
-  const intervalMs = Math.max(15, Number(statusCheckInterval) || 60) * 1000;
-  const idleWindowMs = Math.max(intervalMs * 2, 5 * 60 * 1000);
+  const idleWindowMs = Math.max(initialIntervalMs * 2, 5 * 60 * 1000);
 
   // Weather jobs are always scheduled. The key is read on every run, so a key
   // added in Settings takes effect without a restart.
@@ -46,7 +59,7 @@ module.exports = async function () {
     refresh: refreshWeather,
     onError: (err) => logger.log(err.message, 'ERROR'),
   });
-  scheduleAligned(15 * 60 * 1000, weatherTick);
+  const weatherJob = scheduleAligned(15 * 60 * 1000, weatherTick);
 
   // Fetch once at startup when the stored weather is older than one tick or
   // predates the forecast fields (first start after upgrading), so the widget
@@ -74,7 +87,7 @@ module.exports = async function () {
     idleWindowMs,
     onError: (err) => logger.log(`App sync failed: ${err.message}`, 'ERROR'),
   });
-  scheduleAligned(60 * 1000, syncTick);
+  const syncJob = scheduleAligned(60 * 1000, syncTick);
 
   // Run one sync at startup so discovered apps appear promptly instead of after
   // the first scheduled tick.
@@ -83,18 +96,44 @@ module.exports = async function () {
   );
 
   // App health checks every statusCheckInterval seconds (config, default 60).
-  // A self-rescheduling timer keeps the cadence config-driven (vs a fixed cron).
+  // A self-rescheduling setTimeout re-reads statusCheckInterval from cached
+  // config on each tick so changes in Settings take effect without a restart.
   // Pause probing when nobody is looking. The status dots are only consumed by an
   // open dashboard (which loads/polls GET /api/apps), so an unattended instance
-  // shouldn't keep hitting every monitored host. A view resumes it on the next
-  // tick. The window is generous relative to the poll cadence so a normally-open
-  // tab never trips it.
+  // shouldn't keep hitting every monitored host.
   const statusTick = createStatusTick({
     isActive,
     run: runStatusChecks,
     idleWindowMs,
     onError: (err) => logger.log(`Status checks failed: ${err.message}`, 'ERROR'),
   });
-  setInterval(statusTick, intervalMs);
-  statusTick(); // run once at startup
+
+  let stopped = false;
+  let statusTimer = null;
+
+  const scheduleNextStatusTick = (delayMs) => {
+    if (stopped) return;
+    statusTimer = setTimeout(async () => {
+      statusTimer = null;
+      if (stopped) return;
+      await statusTick();
+      if (stopped) return;
+      const nextIntervalMs = await readStatusIntervalMs();
+      scheduleNextStatusTick(nextIntervalMs);
+    }, delayMs);
+  };
+
+  scheduleNextStatusTick(initialIntervalMs);
+
+  return {
+    stop() {
+      stopped = true;
+      weatherJob.cancel();
+      syncJob.cancel();
+      if (statusTimer !== null) {
+        clearTimeout(statusTimer);
+        statusTimer = null;
+      }
+    },
+  };
 };

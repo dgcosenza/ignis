@@ -7,7 +7,7 @@ const loadConfig = require('../../utils/loadConfig');
 // weather key (the widget's "configured" signal), no location and no Pi-holes.
 // For calendars, guests get id, name and color (nothing at all when
 // calendarHideFromGuests is on); the iCal links are secrets.
-// Returns a shallow copy — never mutates the cached config. Pure + testable.
+// Returns a shallow copy - never mutates the cached config. Pure + testable.
 const maskConfigForViewer = (config, isAuthenticated) => {
   if (isAuthenticated) return config;
   return {

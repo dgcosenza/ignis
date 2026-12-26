@@ -11,7 +11,7 @@ const pickFields = (src, allowed) =>
 
 // @desc      Update category
 // @route     PUT /api/categories/:id
-// @access    Public
+// @access    Private
 const updateCategory = asyncWrapper(async (req, res, next) => {
   let category = await Category.findOne({
     where: { id: req.params.id },
@@ -26,7 +26,15 @@ const updateCategory = asyncWrapper(async (req, res, next) => {
     );
   }
 
-  category = await category.update(pickFields(req.body, ALLOWED_CATEGORY_FIELDS));
+  const body = pickFields(req.body, ALLOWED_CATEGORY_FIELDS);
+  if ('name' in body) {
+    if (typeof body.name !== 'string' || !body.name.trim()) {
+      return next(new ErrorResponse('Category name cannot be empty', 400));
+    }
+    body.name = body.name.trim();
+  }
+
+  category = await category.update(body);
 
   res.status(200).json({
     success: true,

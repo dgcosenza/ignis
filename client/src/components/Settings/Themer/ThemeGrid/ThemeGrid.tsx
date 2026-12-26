@@ -14,7 +14,7 @@ export const ThemeGrid = ({ themes }: Props): JSX.Element => {
     <div className={classes.ThemerGrid}>
       {themes.map(
         (theme: Theme, idx: number): JSX.Element => (
-          <ThemePreview key={idx} theme={theme} />
+          <ThemePreview key={`${theme.name}-${idx}`} theme={theme} />
         )
       )}
     </div>

@@ -12,7 +12,7 @@ interface ThemeState {
 
 const savedTheme = localStorage.theme
   ? parsePABToTheme(localStorage.theme)
-  : parsePABToTheme('#effbff;#6ee2ff;#242b33');
+  : parsePABToTheme('#E6EDF7;#60A5FA;#0B1020');
 
 const initialState: ThemeState = {
   activeTheme: {

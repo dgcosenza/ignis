@@ -24,7 +24,7 @@ const MAX_BODY_BYTES = 256 * 1024;
 const CACHE_TTL_MS = 55 * 1000;
 
 // Turn what the user typed into the API base URL. Accepts "http://pi.hole",
-// "http://pi.hole/", "http://pi.hole/admin" or ".../api". Returns null for
+// "http://pi.hole/", "http://pi.hole/admin" or "/api". Returns null for
 // anything that isn't an http(s) URL. Pure.
 const normalizeBaseUrl = (raw) => {
   if (typeof raw !== 'string' || !raw.trim()) return null;
@@ -63,6 +63,7 @@ const requestJson = (url, { method = 'GET', headers = {}, body, insecure = false
         },
         rejectUnauthorized: !insecure,
         timeout: REQUEST_TIMEOUT_MS,
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       },
       (res) => {
         const chunks = [];

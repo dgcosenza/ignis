@@ -9,7 +9,7 @@ them Flame can actually reach, what was changed, and what is left.
 - Scanner: trivy 0.69.3 (checksum verified against the release), vulnerability
   scanner only, `linux/amd64` platform.
 - Image: `alexstapo/flame-revamped:1.8.1`, amd64 digest
-  `sha256:f06ee5d96c54…`, built 2026-10-10 from `.docker/Dockerfile.multiarch`
+  `sha256:f06ee5d96c54`, built 2026-10-10 from `.docker/Dockerfile.multiarch`
   on `node:24-bookworm-slim` (Debian 12.15).
 - Docker Hub's own scanner (Docker Scout) uses a different database, so its
   exact counts can differ a little. The sources are the same.
@@ -38,7 +38,7 @@ marked `affected` (247), `fix_deferred` (72) or `will_not_fix` (17), so
 | CVE-2025-7458 | libsqlite3-0 | No. The sqlite3 npm module uses its own bundled SQLite (3.52.0) and does not link to the system library (checked with `ldd`). The package was installed but unused. |
 | CVE-2023-45853 | zlib1g (minizip) | No. Node uses its own bundled zlib, and Flame does not create zip files. |
 
-The high ones are spread over util-linux (`mount`, `libblkid`, …), curl and
+The high ones are spread over util-linux (`mount`, `libblkid`, and related tools), curl and
 libcurl, gnutls, OpenSSL (`libssl3`), systemd libraries, ncurses, gzip and
 acl. Flame never shells out (no `child_process` anywhere in the server), and
 Node uses its own statically linked OpenSSL (3.5.8) and zlib. The only OS
@@ -76,7 +76,7 @@ after v1.8.1.
    Alpine was picked because it is by far the cleanest, the single-arch
    `.docker/Dockerfile` already used it, and it keeps a shell and curl so
    existing compose healthchecks keep working. Distroless was ruled out
-   because it has no shell or curl, which would break the `curl -fs …/health`
+   because it has no shell or curl, which would break the `curl -fs http://localhost:5005/health`
    healthcheck that users copied from the README into their compose files.
    Debian 13 still carries 43 high findings with no fix.
 2. **`apk upgrade`** in the runtime stage, to pick up Alpine fixes released

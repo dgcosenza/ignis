@@ -1,8 +1,10 @@
 const fs = require('fs');
 const asyncWrapper = require('../../middleware/asyncWrapper');
 const Bookmark = require('../../models/Bookmark');
+const Category = require('../../models/Category');
 const ErrorResponse = require('../../utils/ErrorResponse');
 const { isDangerousUrl } = require('../../utils/urlSafety');
+const { parseStrictInteger } = require('../../utils/validateReorder');
 
 const cleanupUploadedFile = (file) => {
   if (file && file.path) {
@@ -28,25 +30,53 @@ const pickFields = (src, allowed) =>
 // @route     POST /api/bookmarks
 // @access    Private
 const createBookmark = asyncWrapper(async (req, res, next) => {
-  let bookmark;
+  let body = pickFields(req.body, ALLOWED_BOOKMARK_FIELDS);
 
-  if (isDangerousUrl(req.body?.url) || isDangerousUrl(req.body?.icon)) {
+  if (typeof body.name !== 'string' || !body.name.trim()) {
+    cleanupUploadedFile(req.file);
+    return next(new ErrorResponse('Bookmark name is required', 400));
+  }
+  if (typeof body.url !== 'string' || !body.url.trim()) {
+    cleanupUploadedFile(req.file);
+    return next(new ErrorResponse('Bookmark url is required', 400));
+  }
+  body.name = body.name.trim();
+  body.url = body.url.trim();
+
+  if (
+    'icon' in body &&
+    body.icon !== undefined &&
+    typeof body.icon !== 'string'
+  ) {
+    cleanupUploadedFile(req.file);
+    return next(new ErrorResponse('Bookmark icon must be a string', 400));
+  }
+
+  if (isDangerousUrl(body.url) || isDangerousUrl(body.icon)) {
     cleanupUploadedFile(req.file);
     return next(new ErrorResponse('Invalid URL scheme', 400));
   }
 
-  const parsedCategoryId = Number(req.body?.categoryId);
-  if (!Number.isInteger(parsedCategoryId) || parsedCategoryId < 1) {
+  const parsedCategoryId = parseStrictInteger(req.body?.categoryId);
+  if (parsedCategoryId === null || parsedCategoryId < 1) {
     cleanupUploadedFile(req.file);
     return next(new ErrorResponse('Invalid categoryId', 400));
   }
 
-  let body = {
-    ...pickFields(req.body, ALLOWED_BOOKMARK_FIELDS),
-    categoryId: parsedCategoryId,
-  };
+  const category = await Category.findByPk(parsedCategoryId);
+  if (!category) {
+    cleanupUploadedFile(req.file);
+    return next(
+      new ErrorResponse(
+        `Category with id of ${parsedCategoryId} was not found`,
+        400
+      )
+    );
+  }
 
-  if (body.icon) {
+  body.categoryId = parsedCategoryId;
+
+  if (typeof body.icon === 'string') {
     body.icon = body.icon.trim();
   }
 
@@ -54,7 +84,13 @@ const createBookmark = asyncWrapper(async (req, res, next) => {
     body.icon = req.file.filename;
   }
 
-  bookmark = await Bookmark.create(body);
+  let bookmark;
+  try {
+    bookmark = await Bookmark.create(body);
+  } catch (err) {
+    cleanupUploadedFile(req.file);
+    throw err;
+  }
 
   res.status(201).json({
     success: true,

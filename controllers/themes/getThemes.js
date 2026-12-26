@@ -1,16 +1,16 @@
 const asyncWrapper = require('../../middleware/asyncWrapper');
-const File = require('../../utils/File');
+const themesStore = require('../../utils/themesStore');
 
 // @desc      Get themes file
 // @route     GET /api/themes
 // @access    Public
 const getThemes = asyncWrapper(async (req, res, next) => {
-  const file = new File('data/themes.json');
-  const content = JSON.parse(file.read());
+  const themes = await themesStore.readThemes();
 
+  res.set('Cache-Control', 'no-cache');
   res.status(200).json({
     success: true,
-    data: content.themes,
+    data: themes,
   });
 });
 

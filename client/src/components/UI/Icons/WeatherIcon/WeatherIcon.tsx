@@ -36,7 +36,10 @@ export const WeatherIcon = (props: Props): JSX.Element => {
           skycons = new Skycons({ color: activeTheme.colors.accent });
           // add() draws one still frame; play() animates it.
           skycons.add(canvas, icon);
-          if (animate) skycons.play();
+          const prefersReducedMotion =
+            typeof window !== 'undefined' &&
+            window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+          if (animate && !prefersReducedMotion) skycons.play();
         })
         .catch(() => undefined);
     }, 1);

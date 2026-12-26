@@ -40,57 +40,74 @@ export const TableActions = (props: Props): JSX.Element => {
   return (
     <td className={classes.TableActions}>
       {/* DELETE */}
-      <div
+      <button
+        type="button"
         className={classes.TableAction}
         onClick={() => deleteHandler(entity.id, entity.name)}
-        tabIndex={0}
+        aria-label={`Delete ${entity.name}`}
+        title={`Delete ${entity.name}`}
       >
         <Icon icon="mdiDelete" />
-      </div>
+      </button>
 
       {/* UPDATE */}
-      <div
+      <button
+        type="button"
         className={classes.TableAction}
         onClick={() => updateHandler(entity.id)}
-        tabIndex={0}
+        aria-label={`Edit ${entity.name}`}
+        title={`Edit ${entity.name}`}
       >
         <Icon icon="mdiPencil" />
-      </div>
+      </button>
 
       {/* PIN */}
       {showPin && (
-        <div
+        <button
+          type="button"
           className={classes.TableAction}
           onClick={() => _pinHandler(entity.id)}
-          tabIndex={0}
+          aria-label={
+            entity.isPinned ? `Unpin ${entity.name}` : `Pin ${entity.name}`
+          }
+          title={entity.isPinned ? `Unpin ${entity.name}` : `Pin ${entity.name}`}
         >
           {entity.isPinned ? (
             <Icon icon="mdiPinOff" color="var(--color-accent)" />
           ) : (
             <Icon icon="mdiPin" />
           )}
-        </div>
+        </button>
       )}
 
       {/* VISIBILITY */}
-      <div
+      <button
+        type="button"
         className={classes.TableAction}
         onClick={() => changeVisibilty(entity.id)}
-        tabIndex={0}
+        aria-label={
+          entity.isPublic
+            ? `Hide ${entity.name} from guests`
+            : `Make ${entity.name} visible to guests`
+        }
+        title={entity.isPublic ? 'Hide from guests' : 'Make visible to guests'}
       >
         {entity.isPublic ? (
           <Icon icon="mdiEyeOff" color="var(--color-accent)" />
         ) : (
           <Icon icon="mdiEye" />
         )}
-      </div>
+      </button>
 
-      {/* STATUS MONITORING (health check) — apps only */}
+      {/* STATUS MONITORING (health check) for apps only */}
       {showStatus && (
-        <div
+        <button
+          type="button"
           className={classes.TableAction}
           onClick={() => _statusHandler(entity.id)}
-          tabIndex={0}
+          aria-label={`Toggle status monitoring for ${entity.name} (currently ${
+            entity.statusCheckEnabled ? 'on' : 'off'
+          })`}
           title={`Status monitoring: ${
             entity.statusCheckEnabled ? 'on' : 'off'
           }`}
@@ -100,7 +117,7 @@ export const TableActions = (props: Props): JSX.Element => {
           ) : (
             <Icon icon="mdiHeartPulse" />
           )}
-        </div>
+        </button>
       )}
     </td>
   );

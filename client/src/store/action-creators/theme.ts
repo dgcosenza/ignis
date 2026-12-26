@@ -9,28 +9,17 @@ import {
 } from '../actions/theme';
 import { ActionType } from '../action-types';
 import { Theme, ApiResponse, ThemeColors } from '../../interfaces';
-import { applyAuth, parseThemeToPAB } from '../../utility';
+import { applyAuth, applyTheme, parseThemeToPAB } from '../../utility';
 import { http, HttpError } from '../../utility/http';
 
 export const setTheme =
-  (colors: ThemeColors, remeberTheme: boolean = true) =>
+  (colors: ThemeColors, rememberTheme: boolean = true) =>
   (dispatch: Dispatch<SetThemeAction>) => {
-    if (remeberTheme) {
+    if (rememberTheme) {
       localStorage.setItem('theme', parseThemeToPAB(colors));
     }
 
-    for (const [key, value] of Object.entries(colors)) {
-      document.body.style.setProperty(`--color-${key}`, value);
-    }
-
-    const isMidnight =
-      colors.background?.toLowerCase() === '#0b1020' &&
-      colors.accent?.toLowerCase() === '#60a5fa';
-    if (isMidnight) {
-      document.body.setAttribute('data-theme-preset', 'ignis-midnight');
-    } else {
-      document.body.removeAttribute('data-theme-preset');
-    }
+    applyTheme(colors);
 
     dispatch({
       type: ActionType.setTheme,

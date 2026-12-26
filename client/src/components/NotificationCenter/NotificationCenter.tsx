@@ -12,6 +12,8 @@ export const NotificationCenter = (): JSX.Element => {
   return (
     <div
       className={classes.NotificationCenter}
+      role="status"
+      aria-live="polite"
       style={{ height: `${notifications.length * 75}px` }}
     >
       {notifications.map((notification: NotificationInterface) => {

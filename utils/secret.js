@@ -43,7 +43,7 @@ const initializeSecret = (dataDir = defaultDataDir) => {
     }
 
     // no secret file (or empty) => generate with strict 0600 permissions
-    logger.log('No secret key found. Generating a new one...');
+    logger.log('No secret key found. Generating a new one.');
     fs.mkdirSync(dataDir, { recursive: true });
     const newSecret = crypto.randomBytes(64).toString('hex');
     fs.writeFileSync(secretPath, newSecret, { encoding: 'utf-8', mode: 0o600 });

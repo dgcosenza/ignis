@@ -1,7 +1,12 @@
 .Switch {
+  display: block;
+  margin-top: 6px;
+  padding: 0;
+  background: none;
+  border: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--color-accent);
   text-decoration: underline;
-}
-
-.Switch:hover {
   cursor: pointer;
 }

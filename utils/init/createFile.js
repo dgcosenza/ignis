@@ -1,5 +1,5 @@
 const fs = require('fs');
-const { join, dirname } = require('path');
+const path = require('path');
 
 const Logger = require('../Logger');
 const logger = new Logger();
@@ -7,15 +7,17 @@ const logger = new Logger();
 const createFile = async (file) => {
   const { name, msg, template, isJSON, paths } = file;
 
-  const srcPath = join(__dirname, paths.src, name);
-  const destPath = join(__dirname, paths.dest, name);
+  const srcPath = path.join(__dirname, paths.src, name);
+  const destPath = path.join(__dirname, paths.dest, name);
 
   // Make sure destination directory exists
-  fs.mkdirSync(dirname(destPath), { recursive: true });
+  fs.mkdirSync(path.dirname(destPath), { recursive: true });
 
   // Check if file exists
   if (fs.existsSync(srcPath)) {
-    fs.copyFileSync(srcPath, destPath);
+    if (path.resolve(srcPath) !== path.resolve(destPath)) {
+      fs.copyFileSync(srcPath, destPath);
+    }
 
     if (process.env.NODE_ENV == 'development') {
       logger.log(msg.found);

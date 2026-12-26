@@ -12,7 +12,7 @@ const { version: appVersion } = require('../../package.json');
 
 const CSS_PATH = path.join(__dirname, '../../public/flame.css');
 
-// Read a `{ [key]: [...] }` JSON file and return the named array, or [] if the
+// Read a `{ [key]: [] }` JSON file and return the named array, or [] if the
 // file is missing/unparseable. `File.read()` returns an error STRING (not a
 // throw) on failure, so JSON.parse is wrapped.
 const readJsonArray = (filePath, key) => {

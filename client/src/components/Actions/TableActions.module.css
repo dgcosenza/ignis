@@ -1,12 +1,27 @@
 .TableActions {
   display: flex;
   align-items: center;
+  gap: 2px;
 }
 
 .TableAction {
-  width: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 7px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--color-primary);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .TableAction:hover {
-  cursor: pointer;
+  background-color: var(--ignis-surface-2);
+  color: var(--color-accent);
 }

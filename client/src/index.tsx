@@ -2,6 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { store } from './store/store';
+import { applyTheme, DEFAULT_MIDNIGHT_COLORS, parsePABToTheme } from './utility';
 
 // CSS
 import './index.css';
@@ -9,8 +10,15 @@ import './index.css';
 // Components
 import { App } from './App';
 
+// Apply saved theme tokens synchronously before first paint to avoid flash
+applyTheme(
+  localStorage.theme
+    ? parsePABToTheme(localStorage.theme)
+    : DEFAULT_MIDNIGHT_COLORS
+);
+
 const container = document.getElementById('root');
-const root = createRoot(container!); // new for React 18 API
+const root = createRoot(container!);
 
 root.render(
   <React.StrictMode>

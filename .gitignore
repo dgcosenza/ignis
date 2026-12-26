@@ -2,7 +2,7 @@
 node_modules
 client/node_modules
 
-# Runtime data (SQLite DB, .secret, secret.key, config.json, uploads, backups) — NEVER commit
+# Runtime data (SQLite DB, .secret, secret.key, config.json, uploads, backups) - NEVER commit
 /data
 *.sqlite
 .secret

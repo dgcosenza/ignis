@@ -22,6 +22,6 @@ A clear and concise description of what the bug is.
 
 **Steps to reproduce:**
 
-1. Go to '...'
-2. Click on '....'
-3. Scroll down to '....'
+1. Go to '<page or route>'
+2. Click on '<button or control>'
+3. Scroll down to '<section>'

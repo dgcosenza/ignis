@@ -4,13 +4,13 @@ import { useCallback, useEffect, useRef } from 'react';
  * Works around a drag-then-click bug (most visible in Firefox).
  *
  * The app/bookmark cards are <a> links. After a dnd-kit reorder, the browser
- * fires a trailing `click` on the dragged element on pointerup — which navigates
+ * fires a trailing `click` on the dragged element on pointerup, which navigates
  * and opens the card. The click's propagation gets stopped (so a component-level
  * onClickCapture can be halted before it runs), but `preventDefault` is never
  * called, so the native <a> navigation still happens.
  *
- * This guard installs a DOCUMENT-LEVEL, CAPTURE-PHASE click listener — it runs
- * before anything deeper can call stopPropagation — and calls preventDefault on
+ * This guard installs a DOCUMENT-LEVEL, CAPTURE-PHASE click listener (it runs
+ * before anything deeper can call stopPropagation) and calls preventDefault on
  * the single trailing click after a drag. The flag is flipped synchronously in
  * dnd-kit's onDragStart (no useEffect timing to race) and cleared on the next
  * macrotask, after the trailing click (which fires synchronously on pointerup).

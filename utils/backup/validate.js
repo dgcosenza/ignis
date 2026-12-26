@@ -1,8 +1,9 @@
 const { isDangerousUrl } = require('../urlSafety');
+const { isValidThemeEntry } = require('../themesStore');
 
 const SCHEMA_VERSION = 1;
 
-// Validate a parsed backup envelope. Pure — no I/O. Returns { ok: true } or
+// Validate a parsed backup envelope. Pure - no I/O. Returns { ok: true } or
 // { ok: false, error }.
 const validateBackup = (obj) => {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
@@ -20,6 +21,20 @@ const validateBackup = (obj) => {
   if (!obj.data || typeof obj.data !== 'object' || Array.isArray(obj.data)) {
     return { ok: false, error: 'Backup is missing its data section.' };
   }
+  if (
+    obj.data.config !== undefined &&
+    (obj.data.config === null ||
+      typeof obj.data.config !== 'object' ||
+      Array.isArray(obj.data.config))
+  ) {
+    return { ok: false, error: 'Backup field "config" must be an object.' };
+  }
+  if (obj.data.config && isDangerousUrl(obj.data.config.updateUrl)) {
+    return {
+      ok: false,
+      error: 'Backup config contains an unsafe updateUrl scheme.',
+    };
+  }
   for (const key of ['apps', 'appCategories', 'categories', 'bookmarks']) {
     if (obj.data[key] !== undefined && !Array.isArray(obj.data[key])) {
       return { ok: false, error: `Backup field "${key}" must be a list.` };
@@ -36,6 +51,19 @@ const validateBackup = (obj) => {
         return {
           ok: false,
           error: `Backup contains an item in "${key}" with an unsafe URL scheme.`,
+        };
+      }
+    }
+  }
+  if (obj.data.themes !== undefined) {
+    if (!Array.isArray(obj.data.themes)) {
+      return { ok: false, error: 'Backup field "themes" must be a list.' };
+    }
+    for (const theme of obj.data.themes) {
+      if (!isValidThemeEntry(theme)) {
+        return {
+          ok: false,
+          error: 'Backup contains an invalid theme entry.',
         };
       }
     }

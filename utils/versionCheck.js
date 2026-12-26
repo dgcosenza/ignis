@@ -19,7 +19,7 @@ const parseRemoteVersion = (raw) => {
     const obj = JSON.parse(raw);
     return extractCoreVersion(obj && obj.version != null ? obj.version : null);
   } catch {
-    // .env => VITE_APP_VERSION=...
+    // .env => VITE_APP_VERSION=<version>
     const m = raw.match(/^\s*VITE_APP_VERSION\s*=\s*["']?([0-9A-Za-z.\-_]+)["']?\s*$/m);
     return extractCoreVersion(m ? m[1] : null);
   }

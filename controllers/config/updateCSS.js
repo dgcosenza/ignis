@@ -1,6 +1,7 @@
 const asyncWrapper = require('../../middleware/asyncWrapper');
 const ErrorResponse = require('../../utils/ErrorResponse');
 const File = require('../../utils/File');
+const { invalidateFlameCssCache } = require('../../utils/flameCssState');
 const { join } = require('path');
 const fs = require('fs');
 
@@ -21,6 +22,8 @@ const updateCSS = asyncWrapper(async (req, res, next) => {
     join(__dirname, '../../public/flame.css'),
     join(__dirname, '../../data/flame.css')
   );
+
+  invalidateFlameCssCache();
 
   res.status(200).json({
     success: true,

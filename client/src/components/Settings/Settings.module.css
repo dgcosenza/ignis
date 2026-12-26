@@ -2,33 +2,48 @@
   width: 100%;
   display: grid;
   grid-template-columns: 1fr;
+  gap: 24px;
 }
 
 .SettingsNavTitle {
   color: var(--color-accent);
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 10px;
 }
 
 .SettingsNav {
   display: flex;
   flex-direction: column;
+  gap: 2px;
 }
 
 .SettingsNavLink {
-  padding-left: 7px;
+  padding: 0 12px;
   border-left: 3px solid transparent;
+  border-radius: 0 8px 8px 0;
   display: flex;
   align-items: center;
-  height: 40px;
-  transition: all 0.3s;
+  min-height: 44px;
+  color: var(--color-primary);
+  transition: border-color 0.2s ease, background-color 0.2s ease,
+    color 0.2s ease;
 }
 
 .SettingsNavLink:hover,
-.SettingsNavLink:focus {
-  border-left: 3px solid var(--color-primary);
+.SettingsNavLink:focus-visible {
+  border-left-color: var(--ignis-border-hover);
+  background-color: var(--ignis-surface);
 }
 
 .SettingsNavLinkActive {
-  border-left: 3px solid var(--color-primary);
+  border-left-color: var(--color-accent);
+  background-color: var(--ignis-accent-soft);
+  font-weight: 600;
+}
+
+.SettingsContent {
+  min-width: 0;
 }
 
 @media (min-width: 480px) {
@@ -37,14 +52,19 @@
   }
 }
 
-@media (min-width: 500px) {
+@media (min-width: 680px) {
   .Settings {
     grid-template-columns: 1fr 3fr;
   }
 }
 
 .GoBack {
-  padding-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 12px;
+  color: var(--color-accent);
   text-decoration: none;
 }
 

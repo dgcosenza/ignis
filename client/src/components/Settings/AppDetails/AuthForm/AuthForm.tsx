@@ -50,6 +50,7 @@ export const AuthForm = (): JSX.Element => {
     <Fragment>
       {!isAuthenticated ? (
         <form onSubmit={formHandler}>
+          <h1 className={classes.AuthTitle}>Sign in</h1>
           <InputGroup>
             <label htmlFor="password">Password</label>
             <input

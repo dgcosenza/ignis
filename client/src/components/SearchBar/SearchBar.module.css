@@ -17,13 +17,13 @@
 }
 
 .SearchBar:hover {
-  border-color: color-mix(in srgb, var(--ignis-border) 70%, var(--color-accent) 30%);
+  border-color: var(--ignis-border-hover);
 }
 
 .SearchBar:focus {
   background-color: var(--ignis-surface-2);
   border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 18%, transparent);
+  box-shadow: 0 0 0 3px var(--ignis-accent-glow);
   opacity: 1;
-  outline: none;
+  outline: 2px solid transparent;
 }

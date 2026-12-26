@@ -1,4 +1,4 @@
-import { MouseEvent, ReactNode, useRef } from 'react';
+import { MouseEvent, ReactNode, useEffect, useRef } from 'react';
 
 import classes from './Modal.module.css';
 
@@ -14,12 +14,26 @@ export const Modal = ({
   setIsOpen,
   children,
   cb,
-}: Props): JSX.Element => {
-  const modalRef = useRef(null);
-  const modalClasses = [
-    classes.Modal,
-    isOpen ? classes.ModalOpen : classes.ModalClose,
-  ].join(' ');
+}: Props): JSX.Element | null => {
+  const modalRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+        if (cb) cb();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, setIsOpen, cb]);
+
+  if (!isOpen) {
+    return null;
+  }
 
   const clickHandler = (e: MouseEvent) => {
     if (e.target === modalRef.current) {
@@ -30,7 +44,13 @@ export const Modal = ({
   };
 
   return (
-    <div className={modalClasses} onClick={clickHandler} ref={modalRef}>
+    <div
+      className={`${classes.Modal} ${classes.ModalOpen}`}
+      role="dialog"
+      aria-modal="true"
+      onClick={clickHandler}
+      ref={modalRef}
+    >
       {children}
     </div>
   );

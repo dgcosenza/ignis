@@ -62,7 +62,7 @@ const WeatherWidgetComponent = (): JSX.Element => {
     loadWeather();
   }, []);
 
-  // Socket for data updates. Reconnects with exponential backoff (1s, 2s, 4s...
+  // Socket for data updates. Reconnects with exponential backoff (1s, 2s, 4s,
   // capped at 60s) after the server restarts or a proxy drops the idle socket.
   // Does not reconnect while the tab is hidden; resumes on visibilitychange.
   useEffect(() => {

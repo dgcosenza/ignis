@@ -1,3 +1,21 @@
+## [1.0.4] - 2026-12-26
+
+**Themes & UI**
+- **10-Theme Midnight Collection:** Ship 10 curated dark palettes (`ignis-midnight`, `midnight-arctic`, `midnight-jade`, `midnight-emerald`, `midnight-amber`, `midnight-ember`, `midnight-crimson`, `midnight-amethyst`, `midnight-nord`, `midnight-obsidian`) alongside `fnx-catalog` and all 16 classic themes (27 built-in themes total).
+- **Dynamic HSL + WCAG Theme Engine:** Compute surface elevation, border, hover, glow, focus ring, and contrast-verified text tokens dynamically from any theme's 3 base colors (built-in or custom) so every dark and light theme renders with cohesive depth and legible contrast.
+- **Idempotent Built-In Theme Sync:** Merge updated built-in themes into existing `data/themes.json` on startup without overwriting, reordering, or duplicating user custom themes.
+- **Single-Pass Zero-Flicker Tile Equalizer:** Synchronize application tile heights in a single layout pass without flicker across breakpoints, paired with refreshed card, header, modal, and settings styling.
+
+**Performance & Database**
+- **SQLite WAL, Query Indexes & Graceful Shutdown:** Enable `WAL` journal mode, `busy_timeout=5000`, `synchronous=NORMAL`, `temp_store=MEMORY`, `cache_size=-8000`, and pre-backup `wal_checkpoint(TRUNCATE)`; add idempotent migration `11_query-indexes` for hot dashboard and status-check queries; handle `SIGTERM`/`SIGINT` cleanly by stopping background jobs, draining connections, checkpointing/optimizing SQLite, and closing the access log.
+- **Async Caching & 0-RTT Empty `flame.css`:** Cache themes, custom search queries, and `index.html` asynchronously in memory, and omit `<link rel="stylesheet" href="/flame.css">` from HTML responses whenever `flame.css` is empty.
+- **Lighthouse 100x4 Accessibility & Performance Polish:** Remove unused static Roboto font binaries, improve semantic structure, ARIA labels, keyboard focus indicators, and WCAG color contrast across views.
+
+**Security**
+- Add HTTP server `headersTimeout` and `requestTimeout` bounds, centralize strict reorder payload validation, tighten error/log/upload handling, and maintain 0 npm audit vulnerabilities across server and client dependencies.
+
+---
+
 ### v1.0.3 (2026-12-26) - Security Hardening & Reliability Fixes
 
 **Security**
@@ -11,12 +29,12 @@
 **Bug Fixes**
 - Fix `morgan` access log filter to check `req.originalUrl` so `/health` probes are actually skipped instead of flooding `/app/log/access.log`.
 - Guard `requireBody`, `updateCSS`, `buildDockerRequest`, and all reorder endpoints against malformed/missing payloads so invalid input returns HTTP 400 instead of HTTP 500.
-- Fix unawaited `forEach(async ...)` race in `deleteCategory` by wrapping bookmark and category deletion in a single Sequelize transaction.
+- Fix unawaited `forEach(async () => {})` race in `deleteCategory` by wrapping bookmark and category deletion in a single Sequelize transaction.
 - Prevent partial bookmark updates from corrupting `categoryId`, and clean up uploaded icon files when validation rejects a request.
 
 ---
 
-### v1.0.1 (2026-12-24) — Accessibility & SEO 100/100 Polish
+### v1.0.1 (2026-12-24) - Accessibility & SEO 100/100 Polish
 
 **Accessibility**
 - Wrap primary page views in semantic `<main>` landmarks (`Home`, `Apps`, `Bookmarks`, `Settings`) while keeping `<header>` as a top-level banner landmark on the homepage.
@@ -30,7 +48,7 @@
 
 ---
 
-### v1.0.0 (2026-12-24) — Ignis Initial Release
+### v1.0.0 (2026-12-24) - Ignis Initial Release
 
 Independent open-source fork of [`AlexStapleton/Flame-Revamped`](https://github.com/AlexStapleton/Flame-Revamped) (`v2.1.0` @ `0d6221d8`), maintained by Daniel G. Cosenza from FNX Labs. 100% drop-in compatible with existing Flame and Flame-Revamped `db.sqlite`, `config.json`, `themes.json`, `flame.css`, and `.secret` data volumes.
 
@@ -194,7 +212,7 @@ Security, performance and bug-fix release. Full findings and verification notes 
 - Icon URLs on hosts without a dot (for example `http://nas/icon.png`) are no longer treated as uploads.
 
 ### v1.7.1 (2026-06-25)
-- Fixed mobile/touch dashboards being unscrollable: the homescreen app and bookmark grids set `touch-action: none` on every pinned card, so touching a card (which fills the single-column mobile viewport) gave the browser nowhere to start a scroll, and the `PointerSensor`'s 8px drag threshold turned any swipe into a reorder. Cards now use `touch-action: pan-y`, and the grids use a `MouseSensor` (desktop, unchanged 8px threshold) plus a `TouchSensor` with a 200ms press-and-hold activation. A quick swipe now scrolls; a press-and-hold then drag reorders — the standard mobile rearrange gesture. Desktop mouse/keyboard reordering is unchanged.
+- Fixed mobile/touch dashboards being unscrollable: the homescreen app and bookmark grids set `touch-action: none` on every pinned card, so touching a card (which fills the single-column mobile viewport) gave the browser nowhere to start a scroll, and the `PointerSensor`'s 8px drag threshold turned any swipe into a reorder. Cards now use `touch-action: pan-y`, and the grids use a `MouseSensor` (desktop, unchanged 8px threshold) plus a `TouchSensor` with a 200ms press-and-hold activation. A quick swipe now scrolls; a press-and-hold then drag reorders - the standard mobile rearrange gesture. Desktop mouse/keyboard reordering is unchanged.
 
 ### v1.7.0 (2026-06-06)
 - Added a configurable **dashboard width** (Settings → Interface → Layout). The page container is now a percentage-based, centered width driven by a `--dashboard-width` CSS variable instead of a fixed 250px side padding, which had squeezed the grid inward when zooming in (`Ctrl +`) on large screens. Default 75%.
@@ -202,25 +220,25 @@ Security, performance and bug-fix release. Full findings and verification notes 
 - Both settings thread through the existing config pipeline (`initialConfig.json` allow-list, so `initConfig` migrates existing `config.json` on startup) and are applied as CSS variables on load, mirroring the theme system.
 
 ### v1.6.4 (2026-06-06)
-- Security: cleared the High-severity node-tar advisories (CVE-2026-23745, CVE-2026-23950, CVE-2026-31802 — symlink/hardlink path traversal and a Unicode-collision extraction race) flagged in Docker Hub image scans. `tar` reached the image only as an install-time transitive dependency of sqlite3 5.1.7 (the EOL tar 6.x line, which is not backported); bumping **sqlite3 5.1.7 => 6.0.1** moves the chain onto the patched **tar 7.5.16** (via node-gyp 12) with no overrides. sqlite3 is consumed only through Sequelize, so there is no application API change.
+- Security: cleared the High-severity node-tar advisories (CVE-2026-23745, CVE-2026-23950, CVE-2026-31802 - symlink/hardlink path traversal and a Unicode-collision extraction race) flagged in Docker Hub image scans. `tar` reached the image only as an install-time transitive dependency of sqlite3 5.1.7 (the EOL tar 6.x line, which is not backported); bumping **sqlite3 5.1.7 => 6.0.1** moves the chain onto the patched **tar 7.5.16** (via node-gyp 12) with no overrides. sqlite3 is consumed only through Sequelize, so there is no application API change.
 - Security: overrode **uuid => ^11.1.1** to clear the moderate CVE-2026-41907 (missing buffer bounds check in v3/v5/v6) pulled in transitively via Sequelize; `npm audit` is now clean. Verified Sequelize UUID generation still works on uuid 11.
 - The multi-arch image now compiles **sqlite3 from source** (`--build-from-source=sqlite3`). sqlite3 6.0.1's published linux prebuilt is linked against glibc 2.38, newer than the `node:22-bookworm-slim` runtime's 2.36, which crashed the container at boot (`GLIBC_2.38 not found`, `ERR_DLOPEN_FAILED`); the from-source build links the runtime's own glibc. Validated end-to-end via `buildx`: both linux/amd64 and linux/arm64 images build and boot to `/health` 200 with all migrations applied.
 - Added an `engines` floor of Node >=20.17.0 (required by sqlite3 6; the Docker images already run Node 22).
 
 ### v1.6.0 (2026-06-05)
 - Removed all references to the upstream `spiicytuna` fork across the README, dev build scripts, and docs; image/clone instructions now point at `AlexStapleton/Flame-Revamped` and the `alexstapo/flame-revamped` Docker Hub image. Fixed the Kubernetes ingress label examples to the `flame.pawelmalak/*` namespace the code actually reads.
-- Dependency major bumps (Vite 8, TypeScript 6, sqlite3 6, docker-secret 2, @redux-devtools/extension 4, @types/node 25) were attempted but **deferred** — they broke the multi-arch Docker build (Vite 8's native rolldown bindings fail `npm ci` under Alpine/musl; sqlite3 6's arm64 stage is unvalidated). The dependency tree in this release is unchanged from v1.5.1; the bumps will return on a dedicated branch validated against a Linux-built lockfile and a live `buildx` run.
+- Dependency major bumps (Vite 8, TypeScript 6, sqlite3 6, docker-secret 2, @redux-devtools/extension 4, @types/node 25) were attempted but **deferred** - they broke the multi-arch Docker build (Vite 8's native rolldown bindings fail `npm ci` under Alpine/musl; sqlite3 6's arm64 stage is unvalidated). The dependency tree in this release is unchanged from v1.5.1; the bumps will return on a dedicated branch validated against a Linux-built lockfile and a live `buildx` run.
 
 ### v1.5.1 (2026-06-05)
-- Fixed the update checker to track this fork (AlexStapleton/Flame-Revamped, `main`) instead of the upstream repo it was branched from — the App Version panel now reports this fork's releases.
+- Fixed the update checker to track this fork (AlexStapleton/Flame-Revamped, `main`) instead of the upstream repo it was branched from - the App Version panel now reports this fork's releases.
 - Unified the app version onto this fork's v1.x release line (was 2.4.3). Entries below v1.5.0 use the prior 2.x app-version lineage inherited from upstream Flame.
 - Bumped CI/publish GitHub Actions to Node 24-compatible versions.
 - Updated server dependencies: axios 1.16.1 => 1.17.0, umzug 3.8.2 => 3.8.3, @types/express 4 => 5, concurrently 6 => 10.
 - Updated client dependencies: react/react-dom 19.2.5 => 19.2.7, react-redux 9.2.0 => 9.3.0, react-router-dom 7.16.0 => 7.17.0, vite 7.3.2 => 7.3.5, @types/react 19.2.14 => 19.2.17, @types/node 24.12.2 => 24.13.1.
-- Held back majors pending dedicated testing: sqlite3 6 and docker-secret 2 (native/runtime — need multi-arch build validation); Vite 8 + React/SVGR plugins and TypeScript 6 (Vite's rolldown bundler migration).
+- Held back majors pending dedicated testing: sqlite3 6 and docker-secret 2 (native/runtime - need multi-arch build validation); Vite 8 + React/SVGR plugins and TypeScript 6 (Vite's rolldown bundler migration).
 
 ### v1.5.0 (2026-06-05)
-- Added config/data import & export — one-click Backup & Restore in Settings (apps, bookmarks, categories, config, themes, queries, custom CSS), with a pre-import safety snapshot. Secrets (weather API key) are excluded from exports.
+- Added config/data import & export - one-click Backup & Restore in Settings (apps, bookmarks, categories, config, themes, queries, custom CSS), with a pre-import safety snapshot. Secrets (weather API key) are excluded from exports.
 
 ### v2.4.3 (2025-12-20)
 - Updated axios 1.11.0 => 1.13.2

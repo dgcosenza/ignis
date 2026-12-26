@@ -1,11 +1,30 @@
 .ActionIcons {
-  display: flex;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ActionIcons button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 6px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--color-primary);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ActionIcons button:hover {
+  background-color: var(--ignis-surface-2);
+  color: var(--color-accent);
 }
 
 .ActionIcons svg {
   width: 20px;
-}
-
-.ActionIcons svg:hover {
-  cursor: pointer;
+  height: 20px;
 }

@@ -13,6 +13,7 @@ export * from './decodeToken';
 export * from './applyAuth';
 export * from './escapeRegex';
 export * from './parseTheme';
+export * from './themeTokens';
 export * from './arrayPartition';
 export * from './reorderPinned';
 export * from './iconSource';

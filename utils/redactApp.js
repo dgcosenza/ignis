@@ -1,4 +1,4 @@
-// Status fields are admin-only — never expose infra health to guests. Strips them
+// Status fields are admin-only - never expose infra health to guests. Strips them
 // from a plain app object, returning a copy. Pure + testable.
 const STATUS_FIELDS = [
   'status',

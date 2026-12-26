@@ -10,12 +10,6 @@
   align-items: center;
 }
 
-.ModalClose {
-  background-color: rgba(0, 0, 0, 0);
-  visibility: hidden;
-}
-
 .ModalOpen {
   background-color: rgba(0, 0, 0, 0.7);
-  visibility: visible;
 }

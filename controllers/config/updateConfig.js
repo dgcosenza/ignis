@@ -3,18 +3,48 @@ const loadConfig = require('../../utils/loadConfig');
 const ErrorResponse = require('../../utils/ErrorResponse');
 const { isAllowedOrdering } = require('../../utils/ordering');
 const { isDangerousUrl } = require('../../utils/urlSafety');
+const { isValidDefaultTheme } = require('../../utils/themesStore');
 const { chmod, writeFile } = require('fs/promises');
 
-// Keep only the keys from `body` that already exist in `existingConfig`, so a
-// request can't inject arbitrary keys to pollute config.json. Pure + testable.
+const INTERNAL_CONFIG_KEYS = new Set(['appliedConfigMigrations']);
+
+const NUMERIC_BOUNDS = {
+  dashboardWidth: { min: 40, max: 100 },
+  appsColumns: { min: 1, max: 12 },
+  bookmarksColumns: { min: 1, max: 12 },
+  statusCheckInterval: { min: 15, max: 86400 },
+  piholeDisableSeconds: { min: 0, max: 86400 },
+  calendarDays: { min: 1, max: 14 },
+};
+
+// Keep only the keys from `body` that already exist in `existingConfig`,
+// excluding internal keys so requests can't inject arbitrary keys or tamper
+// with migration guards. Pure + testable.
 const pickKnownKeys = (existingConfig, body) => {
   const updates = {};
   for (const key of Object.keys(body || {})) {
-    if (Object.prototype.hasOwnProperty.call(existingConfig, key)) {
+    if (
+      !INTERNAL_CONFIG_KEYS.has(key) &&
+      Object.prototype.hasOwnProperty.call(existingConfig, key)
+    ) {
       updates[key] = body[key];
     }
   }
   return updates;
+};
+
+const parseBoundedNumber = (raw, { min, max }) => {
+  if (
+    typeof raw !== 'number' &&
+    !(typeof raw === 'string' && raw.trim() !== '')
+  ) {
+    return null;
+  }
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < min || value > max) {
+    return null;
+  }
+  return value;
 };
 
 // @desc      Update config
@@ -31,6 +61,28 @@ const updateConfig = asyncWrapper(async (req, res, next) => {
 
   if ('updateUrl' in updates && isDangerousUrl(updates.updateUrl)) {
     return next(new ErrorResponse('Invalid update URL scheme', 400));
+  }
+
+  if ('defaultTheme' in updates) {
+    if (!isValidDefaultTheme(updates.defaultTheme)) {
+      return next(new ErrorResponse('Invalid defaultTheme value', 400));
+    }
+    updates.defaultTheme = updates.defaultTheme.trim();
+  }
+
+  for (const [key, bounds] of Object.entries(NUMERIC_BOUNDS)) {
+    if (key in updates) {
+      const parsed = parseBoundedNumber(updates[key], bounds);
+      if (parsed === null) {
+        return next(
+          new ErrorResponse(
+            `Invalid ${key}: must be between ${bounds.min} and ${bounds.max}`,
+            400
+          )
+        );
+      }
+      updates[key] = parsed;
+    }
   }
 
   const newConfig = {
@@ -57,4 +109,7 @@ const updateConfig = asyncWrapper(async (req, res, next) => {
 });
 
 updateConfig.pickKnownKeys = pickKnownKeys;
+updateConfig.INTERNAL_CONFIG_KEYS = INTERNAL_CONFIG_KEYS;
+updateConfig.NUMERIC_BOUNDS = NUMERIC_BOUNDS;
+updateConfig.parseBoundedNumber = parseBoundedNumber;
 module.exports = updateConfig;

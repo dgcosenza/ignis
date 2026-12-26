@@ -48,7 +48,6 @@ export const Notification = (props: Props): JSX.Element => {
     <div className={elementClasses} onClick={clickHandler}>
       <p className={classes.NotificationTitle}>{props.title}</p>
       <p>{props.message}</p>
-      <div className={classes.Pog}></div>
     </div>
   );
 };

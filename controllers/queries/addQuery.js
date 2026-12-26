@@ -1,6 +1,6 @@
 const asyncWrapper = require('../../middleware/asyncWrapper');
 const ErrorResponse = require('../../utils/ErrorResponse');
-const File = require('../../utils/File');
+const queriesStore = require('../../utils/queriesStore');
 const { isDangerousUrl } = require('../../utils/urlSafety');
 
 const sanitizeQuery = (body) => {
@@ -38,18 +38,15 @@ const addQuery = asyncWrapper(async (req, res, next) => {
     return next(new ErrorResponse('Invalid URL scheme', 400));
   }
 
-  const file = new File('data/customQueries.json');
-  let content = JSON.parse(file.read());
-
-  const prefixes = content.queries.map((q) => q.prefix);
+  const queries = await queriesStore.readQueries();
+  const prefixes = queries.map((q) => q.prefix);
 
   if (prefixes.includes(query.prefix)) {
     return next(new ErrorResponse('Prefix must be unique', 400));
   }
 
-  // Add new query
-  content.queries.push(query);
-  file.write(content, true);
+  queries.push(query);
+  await queriesStore.writeQueries(queries);
 
   res.status(201).json({
     success: true,

@@ -23,22 +23,19 @@ export const ActionButton = (props: Props): JSX.Element => {
 
   if (props.link) {
     return (
-      <Link to={props.link} tabIndex={0}>
+      <Link to={props.link} className={classes.ActionButton}>
         {body}
       </Link>
     );
   } else if (props.handler) {
     return (
-      <div
+      <button
+        type="button"
         className={classes.ActionButton}
         onClick={props.handler}
-        onKeyPress={(e) => {
-          if (e.key === 'Enter' && props.handler) props.handler();
-        }}
-        tabIndex={0}
       >
         {body}
-      </div>
+      </button>
     );
   } else {
     return <div className={classes.ActionButton}>{body}</div>;

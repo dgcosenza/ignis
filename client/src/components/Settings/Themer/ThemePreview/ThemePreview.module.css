@@ -2,33 +2,141 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
+  gap: 10px;
+  padding: 10px;
+  background-color: var(--ignis-surface);
+  border: 1px solid var(--ignis-border);
+  border-radius: 12px;
+  color: var(--color-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease,
+    transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .ThemePreview:hover {
-  cursor: pointer;
+  background-color: var(--ignis-surface-2);
+  border-color: var(--ignis-border-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--ignis-shadow);
 }
 
-.ThemePreview p {
-  text-transform: capitalize;
-  margin: 8px 0;
-  color: var(--color-primary);
+.ThemePreviewActive {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--ignis-accent-glow);
 }
 
-.ColorsPreview {
+.ThemePreviewActive:hover {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--ignis-accent-glow), var(--ignis-shadow);
+}
+
+.Canvas {
+  width: 100%;
+  padding: 12px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
   display: flex;
-  border: 1px solid silver;
+  align-items: center;
 }
 
-.ColorPreview {
-  width: 50px;
-  height: 50px;
+.MiniCard {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-@media (min-width: 340px) {
-  .ColorPreview {
-    width: 40px;
-    height: 40px;
+.MiniIconPill {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.MiniIconGlyph {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.MiniLines {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.MiniLinePrimary {
+  display: block;
+  height: 5px;
+  width: 72%;
+  border-radius: 999px;
+}
+
+.MiniLineMuted {
+  display: block;
+  height: 4px;
+  width: 52%;
+  border-radius: 999px;
+}
+
+.Meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.TitleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.Name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ActiveBadge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.Dots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.Dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid var(--ignis-border-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ThemePreview:hover {
+    transform: none;
   }
 }

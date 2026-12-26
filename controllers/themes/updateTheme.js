@@ -1,6 +1,6 @@
 const asyncWrapper = require('../../middleware/asyncWrapper');
 const ErrorResponse = require('../../utils/ErrorResponse');
-const File = require('../../utils/File');
+const themesStore = require('../../utils/themesStore');
 const { sanitizeTheme } = require('./addTheme');
 
 // @desc      Update theme
@@ -12,32 +12,35 @@ const updateTheme = asyncWrapper(async (req, res, next) => {
     return next(new ErrorResponse('Invalid theme name or colors', 400));
   }
 
-  const file = new File('data/themes.json');
-  let content = JSON.parse(file.read());
+  const themes = await themesStore.readThemes();
+  const themeIdx = themes.findIndex((t) => t.name === req.params.name);
 
-  let themeIdx = content.themes.findIndex((t) => t.name === req.params.name);
-
-  // theme found (only custom themes may be modified)
-  if (themeIdx > -1) {
-    if (!content.themes[themeIdx].isCustom) {
-      return next(new ErrorResponse('Built-in themes cannot be modified', 403));
-    }
-    const duplicate = content.themes.some(
-      (t, idx) => idx !== themeIdx && t.name === theme.name
+  if (themeIdx === -1) {
+    return next(
+      new ErrorResponse(`Theme "${req.params.name}" was not found`, 404)
     );
-    if (duplicate) {
-      return next(new ErrorResponse('Name must be unique', 400));
-    }
-    content.themes = [
-      ...content.themes.slice(0, themeIdx),
-      theme,
-      ...content.themes.slice(themeIdx + 1),
-    ];
   }
 
-  file.write(content, true);
+  if (!themes[themeIdx].isCustom) {
+    return next(new ErrorResponse('Built-in themes cannot be modified', 403));
+  }
 
-  const userThemes = content.themes.filter((t) => t.isCustom);
+  const duplicate = themes.some(
+    (t, idx) => idx !== themeIdx && t.name === theme.name
+  );
+  if (duplicate) {
+    return next(new ErrorResponse('Name must be unique', 400));
+  }
+
+  const updated = [
+    ...themes.slice(0, themeIdx),
+    theme,
+    ...themes.slice(themeIdx + 1),
+  ];
+
+  await themesStore.writeThemes(updated);
+
+  const userThemes = updated.filter((t) => t.isCustom);
 
   res.status(200).json({
     success: true,

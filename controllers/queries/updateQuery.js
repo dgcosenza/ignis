@@ -1,6 +1,6 @@
 const asyncWrapper = require('../../middleware/asyncWrapper');
 const ErrorResponse = require('../../utils/ErrorResponse');
-const File = require('../../utils/File');
+const queriesStore = require('../../utils/queriesStore');
 const { isDangerousUrl } = require('../../utils/urlSafety');
 const { sanitizeQuery } = require('./addQuery');
 
@@ -19,34 +19,36 @@ const updateQuery = asyncWrapper(async (req, res, next) => {
     return next(new ErrorResponse('Invalid URL scheme', 400));
   }
 
-  const file = new File('data/customQueries.json');
-  let content = JSON.parse(file.read());
+  const queries = await queriesStore.readQueries();
+  const queryIdx = queries.findIndex((q) => q.prefix === req.params.prefix);
 
-  let queryIdx = content.queries.findIndex(
-    (q) => q.prefix === req.params.prefix
-  );
-
-  // query found
-  if (queryIdx > -1) {
-    const duplicate = content.queries.some(
-      (q, idx) => idx !== queryIdx && q.prefix === query.prefix
+  if (queryIdx === -1) {
+    return next(
+      new ErrorResponse(
+        `Query with prefix "${req.params.prefix}" was not found`,
+        404
+      )
     );
-    if (duplicate) {
-      return next(new ErrorResponse('Prefix must be unique', 400));
-    }
-
-    content.queries = [
-      ...content.queries.slice(0, queryIdx),
-      query,
-      ...content.queries.slice(queryIdx + 1),
-    ];
   }
 
-  file.write(content, true);
+  const duplicate = queries.some(
+    (q, idx) => idx !== queryIdx && q.prefix === query.prefix
+  );
+  if (duplicate) {
+    return next(new ErrorResponse('Prefix must be unique', 400));
+  }
+
+  const updated = [
+    ...queries.slice(0, queryIdx),
+    query,
+    ...queries.slice(queryIdx + 1),
+  ];
+
+  await queriesStore.writeQueries(updated);
 
   res.status(200).json({
     success: true,
-    data: content.queries,
+    data: updated,
   });
 });
 

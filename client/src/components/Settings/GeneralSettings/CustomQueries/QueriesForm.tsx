@@ -85,7 +85,7 @@ export const QueriesForm = (props: Props): JSX.Element => {
       </InputGroup>
 
       <InputGroup>
-        <label htmlFor="name">Prefix</label>
+        <label htmlFor="prefix">Prefix</label>
         <input
           type="text"
           name="prefix"
@@ -98,7 +98,7 @@ export const QueriesForm = (props: Props): JSX.Element => {
       </InputGroup>
 
       <InputGroup>
-        <label htmlFor="name">Query Template</label>
+        <label htmlFor="template">Query Template</label>
         <input
           type="text"
           name="template"

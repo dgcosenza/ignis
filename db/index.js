@@ -1,6 +1,5 @@
 const { Sequelize } = require('sequelize');
 const { join } = require('path');
-const fs = require('fs');
 const { createMigrator } = require('./migrator');
 
 // Utils
@@ -22,7 +21,6 @@ const migrator = createMigrator({
 
 const connectDB = async () => {
   try {
-    backupDB();
     await sequelize.authenticate();
 
     // FKs for connection
@@ -31,15 +29,22 @@ const connectDB = async () => {
     // Concurrency/throughput: WAL lets readers (public page loads) run alongside
     // a writer (scheduled jobs, reorders, edits) instead of serializing; the busy
     // timeout avoids spurious SQLITE_BUSY "database is locked" errors; NORMAL
-    // synchronous is the recommended, safe pairing with WAL.
+    // synchronous is the recommended, safe pairing with WAL; MEMORY temp_store
+    // and an 8 MiB page cache keep small dashboard queries hot.
     await sequelize.query('PRAGMA journal_mode = WAL;');
     await sequelize.query('PRAGMA busy_timeout = 5000;');
     await sequelize.query('PRAGMA synchronous = NORMAL;');
+    await sequelize.query('PRAGMA temp_store = MEMORY;');
+    await sequelize.query('PRAGMA cache_size = -8000;');
+    // Flush WAL frames into db.sqlite before copying a startup backup so the
+    // snapshot never misses recently committed writes.
+    await sequelize.query('PRAGMA wal_checkpoint(TRUNCATE);');
     logger.log(
-      'SQLite PRAGMAs set: foreign_keys=ON, journal_mode=WAL, busy_timeout=5000, synchronous=NORMAL'
+      'SQLite PRAGMAs set: foreign_keys=ON, journal_mode=WAL, busy_timeout=5000, synchronous=NORMAL, temp_store=MEMORY, cache_size=-8000'
     );
 
-    // debug => console => what 2 do ??
+    backupDB();
+
     const executed = await migrator.executed();
     logger.log(
       `Executed migrations: ${

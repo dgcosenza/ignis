@@ -3,39 +3,50 @@
 }
 
 .Table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   width: 100%;
   text-align: left;
-  font-size: 16px;
+  font-size: 15px;
   color: var(--color-primary);
   table-layout: fixed;
 }
 
 .Table th,
 .Table td {
-  padding: 10px;
+  padding: 11px 12px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 /* Head */
 .Table th {
-  --header-radius: 4px;
-  background-color: var(--color-primary);
-  color: var(--color-background);
+  --header-radius: 8px;
+  background-color: var(--ignis-surface-2);
+  color: var(--color-primary);
+  font-weight: 600;
+  border-top: 1px solid var(--ignis-border);
+  border-bottom: 1px solid var(--ignis-border);
 }
 
 .Table th:first-child {
+  border-left: 1px solid var(--ignis-border);
   border-top-left-radius: var(--header-radius);
   border-bottom-left-radius: var(--header-radius);
 }
 
 .Table th:last-child {
+  border-right: 1px solid var(--ignis-border);
   border-top-right-radius: var(--header-radius);
   border-bottom-right-radius: var(--header-radius);
 }
 
 /* Body */
 .Table td {
-  transition: all 0.2s;
+  border-bottom: 1px solid var(--ignis-border);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.Table tbody tr:hover td {
+  background-color: var(--ignis-surface);
 }

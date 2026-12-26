@@ -26,7 +26,7 @@ const getSingleApp = asyncWrapper(async (req, res, next) => {
 
   res.status(200).json({
     success: true,
-    // Status fields are admin-only — never expose infra health to guests.
+    // Status fields are admin-only - never expose infra health to guests.
     data: req.isAuthenticated ? app : redactAppForGuest(app.get({ plain: true })),
   });
 });

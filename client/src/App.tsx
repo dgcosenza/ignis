@@ -11,7 +11,7 @@ import { State } from './store/reducers';
 // Utils
 import { checkVersion, decodeToken, parsePABToTheme } from './utility';
 
-// Routes — Home is the landing page so it stays eager; the heavier admin
+// Routes: Home is the landing page so it stays eager; the heavier admin
 // routes are code-split so the homepage doesn't pay for them on first load.
 import { Home } from './components/Home/Home';
 import { NotificationCenter } from './components/NotificationCenter/NotificationCenter';
@@ -41,7 +41,7 @@ if (localStorage.token) {
 export const App = (): JSX.Element => {
   const { config, loading } = useSelector((state: State) => state.config);
   const dispatch = useDispatch();
-  const { fetchQueries, setTheme, logout, createNotification, fetchThemes } =
+  const { fetchQueries, setTheme, logout, createNotification } =
     bindActionCreators(actionCreators, dispatch);
 
   useEffect(() => {
@@ -71,8 +71,7 @@ export const App = (): JSX.Element => {
       }
     }, 30000);
   
-    fetchThemes();
-    if (localStorage.theme) setTheme(parsePABToTheme(localStorage.theme));
+    if (localStorage.theme) setTheme(parsePABToTheme(localStorage.theme), false);
     fetchQueries();
   
     return () => window.clearInterval(id);

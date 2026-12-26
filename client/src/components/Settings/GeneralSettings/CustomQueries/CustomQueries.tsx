@@ -72,12 +72,22 @@ export const CustomQueries = (): JSX.Element => {
                 <span>{q.name}</span>
                 <span>{q.prefix}</span>
                 <ActionIcons>
-                  <span onClick={() => updateHandler(q)}>
+                  <button
+                    type="button"
+                    onClick={() => updateHandler(q)}
+                    aria-label={`Edit search provider ${q.name}`}
+                    title={`Edit ${q.name}`}
+                  >
                     <Icon icon="mdiPencil" />
-                  </span>
-                  <span onClick={() => deleteHandler(q)}>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteHandler(q)}
+                    aria-label={`Delete search provider ${q.name}`}
+                    title={`Delete ${q.name}`}
+                  >
                     <Icon icon="mdiDelete" />
-                  </span>
+                  </button>
                 </ActionIcons>
               </Fragment>
             ))}

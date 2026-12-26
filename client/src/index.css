@@ -1,77 +1,42 @@
-@font-face {
-  font-family: 'Roboto';
-  font-style: normal;
-  font-weight: 400;
-  src: local(''),
-    url('./assets/fonts/Roboto/roboto-v29-latin-regular.woff2') format('woff2'),
-    url('./assets/fonts/Roboto/roboto-v29-latin-regular.woff') format('woff');
-}
-
-@font-face {
-  font-family: 'Roboto';
-  font-style: normal;
-  font-weight: 500;
-  src: local(''),
-    url('./assets/fonts/Roboto/roboto-v29-latin-500.woff2') format('woff2'),
-    url('./assets/fonts/Roboto/roboto-v29-latin-500.woff') format('woff');
-}
-
-@font-face {
-  font-family: 'Roboto';
-  font-style: normal;
-  font-weight: 900;
-  src: local(''),
-    url('./assets/fonts/Roboto/roboto-v29-latin-900.woff2') format('woff2'),
-    url('./assets/fonts/Roboto/roboto-v29-latin-900.woff') format('woff');
-}
-
-@font-face {
-  font-family: 'Roboto';
-  font-style: normal;
-  font-weight: 700;
-  src: local(''),
-    url('./assets/fonts/Roboto/roboto-v29-latin-700.woff2') format('woff2'),
-    url('./assets/fonts/Roboto/roboto-v29-latin-700.woff') format('woff');
-}
-
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
-body {
+:root {
   --color-background: #0b1020;
   --color-primary: #e6edf7;
   --color-accent: #60a5fa;
   --spacing-ui: 10px;
-  --ignis-surface: color-mix(in srgb, var(--color-background) 92%, var(--color-primary) 8%);
-  --ignis-surface-2: color-mix(in srgb, var(--color-background) 86%, var(--color-primary) 14%);
-  --ignis-border: color-mix(in srgb, var(--color-background) 78%, var(--color-accent) 22%);
-  --ignis-muted: color-mix(in srgb, var(--color-primary) 62%, var(--color-background) 38%);
-  --ignis-info-fg: color-mix(in srgb, var(--color-accent) 72%, var(--color-primary) 28%);
-  --ignis-ok-fg: #4ade80;
-  --ignis-fail-fg: #f87171;
-
-  background-color: var(--color-background);
-  color: var(--color-primary);
-  transition: background-color 0.3s;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
-  font-size: 14px;
-}
-
-body[data-theme-preset='ignis-midnight'] {
   --ignis-surface: #121a2f;
   --ignis-surface-2: #18233f;
   --ignis-border: #253457;
-  --ignis-muted: #93a4c3;
-  --ignis-info-fg: #93c5fd;
+  --ignis-border-hover: #354978;
+  --ignis-muted: #92a3c3;
+  --ignis-info-fg: #92c2fd;
+  --ignis-on-accent: #0b1020;
+  --ignis-accent-soft: rgba(96, 165, 250, 0.14);
+  --ignis-accent-glow: rgba(96, 165, 250, 0.22);
+  --ignis-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
   --ignis-ok-fg: #4ade80;
   --ignis-fail-fg: #f87171;
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-primary);
+  transition: background-color 0.2s ease, color 0.2s ease;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--color-accent) 28%, transparent);
+  background: var(--ignis-accent-glow);
   color: var(--color-primary);
 }
 
@@ -90,4 +55,32 @@ input:focus,
 select:focus,
 textarea:focus {
   border-color: var(--color-accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

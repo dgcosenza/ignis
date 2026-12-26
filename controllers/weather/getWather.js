@@ -14,7 +14,7 @@ const getWeather = asyncWrapper(async (req, res, next) => {
   }
 
   const weather = await Weather.findAll({
-    order: [['createdAt', 'DESC']],
+    order: [['id', 'DESC']],
     limit: 1,
   });
 

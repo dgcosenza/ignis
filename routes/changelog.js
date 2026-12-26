@@ -1,7 +1,10 @@
 const express = require('express');
 const router = express.Router();
-const fs = require('fs');
+const { readFile } = require('fs/promises');
 const path = require('path');
+const Logger = require('../utils/Logger');
+
+const logger = new Logger();
 
 // CHANGELOG.md only changes on deploy, so read it once. A failed read throws
 // before the assignment, so it is never cached.
@@ -10,13 +13,13 @@ let cachedChangelog = null;
 router.get('/', async (req, res) => {
   try {
     if (cachedChangelog === null) {
-      // Construct the path to CHANGELOG.md in the project's root directory
       const changelogPath = path.join(__dirname, '../CHANGELOG.md');
-      cachedChangelog = fs.readFileSync(changelogPath, 'utf8');
+      cachedChangelog = await readFile(changelogPath, 'utf8');
     }
+    res.set('Cache-Control', 'no-cache');
     res.type('text/plain').send(cachedChangelog);
   } catch (error) {
-    console.error('Error reading changelog:', error);
+    logger.log(`Error reading changelog: ${error && error.message}`, 'ERROR');
     res.status(500).send('Error reading changelog file');
   }
 });

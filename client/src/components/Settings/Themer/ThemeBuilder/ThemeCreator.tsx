@@ -37,8 +37,10 @@ export const ThemeCreator = ({ modalHandler }: Props): JSX.Element => {
   });
 
   useEffect(() => {
-    setFormData({ ...formData, colors: activeTheme.colors });
-  }, [activeTheme]);
+    if (!themeInEdit) {
+      setFormData((prev) => ({ ...prev, colors: activeTheme.colors }));
+    }
+  }, [activeTheme, themeInEdit]);
 
   useEffect(() => {
     if (themeInEdit) {

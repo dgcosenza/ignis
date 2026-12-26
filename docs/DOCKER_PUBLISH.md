@@ -18,7 +18,7 @@ repo's own releases are published as
 ### 1. Create the Docker Hub repository
 1. Sign in at https://hub.docker.com.
 2. **Repositories → Create repository.**
-3. Name it **`flame-revamped`** (must match `IMAGE_NAME` in the workflow — change
+3. Name it **`flame-revamped`** (must match `IMAGE_NAME` in the workflow - change
    one to match the other if you prefer a different name).
 4. Set visibility to **Public** so anyone can `docker pull` it. (Private also works,
    but pullers must `docker login`.)
@@ -26,7 +26,7 @@ repo's own releases are published as
 ### 2. Create a Docker Hub access token
 1. **Account Settings → Security → Personal access tokens → Generate new token.**
 2. Description: `github-actions`, permissions: **Read, Write, Delete**.
-3. Copy the token now — you can't see it again.
+3. Copy the token now - you can't see it again.
 
 ### 3. Add the credentials as GitHub repository secrets
 In the GitHub repo: **Settings → Secrets and variables → Actions → New repository secret.**
@@ -41,7 +41,7 @@ Add both:
 
 ## Publishing a release
 
-Tag a commit and push the tag — the workflow does the rest:
+Tag a commit and push the tag - the workflow does the rest:
 
 ```sh
 git tag v1.0.0
@@ -72,7 +72,7 @@ docker run -d \
   <username>/flame-revamped:latest
 ```
 
-Or with compose — see [`.docker/docker-compose.yml`](../.docker/docker-compose.yml)
+Or with compose - see [`.docker/docker-compose.yml`](../.docker/docker-compose.yml)
 and set `image:` to `<username>/flame-revamped:latest`.
 
 > **Set a strong `PASSWORD`.** The app refuses to start with no password and warns

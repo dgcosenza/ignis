@@ -230,18 +230,20 @@ export const BookmarksForm = ({
               Click here for reference
             </a>
           </span>
-          <span
+          <button
+            type="button"
             onClick={() => toggleUseCustomIcon(!useCustomIcon)}
             className={classes.Switch}
           >
             Switch to custom icon upload
-          </span>
-          <span
+          </button>
+          <button
+            type="button"
             onClick={() => setShowPicker(!showPicker)}
             className={classes.Switch}
           >
             {showPicker ? 'Hide app logo browser' : 'Browse app logos'}
-          </span>
+          </button>
           {showPicker && (
             <DashboardIconPicker
               onSelect={(slug) => {
@@ -262,7 +264,8 @@ export const BookmarksForm = ({
             onChange={(e) => fileChangeHandler(e)}
             accept=".jpg,.jpeg,.png,.svg,.ico"
           />
-          <span
+          <button
+            type="button"
             onClick={() => {
               setCustomIcon(null);
               toggleUseCustomIcon(!useCustomIcon);
@@ -270,7 +273,7 @@ export const BookmarksForm = ({
             className={classes.Switch}
           >
             Switch to MDI
-          </span>
+          </button>
         </InputGroup>
       )}
 

@@ -37,7 +37,7 @@ const getAllApps = asyncWrapper(async (req, res, next) => {
 
   const apps = await App.findAll(buildAppQuery(req.isAuthenticated, orderType));
 
-  // Status fields are admin-only — never expose infra health to guests.
+  // Status fields are admin-only - never expose infra health to guests.
   const data = req.isAuthenticated
     ? apps
     : apps.map((a) => redactAppForGuest(a.get({ plain: true })));

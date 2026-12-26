@@ -6,7 +6,7 @@ const Logger = require('./Logger');
 const logger = new Logger();
 
 // Calendar widget: reads each calendar's private iCal link (Google's "Secret
-// address in iCal format", Outlook's published ICS link, iCloud, Nextcloud...)
+// address in iCal format", Outlook's published ICS link, iCloud, Nextcloud, etc.)
 // on Flame's server and hands the browser only the events it shows. The link
 // itself is a password (anyone holding it can read the whole calendar), so it
 // lives in CALENDAR_SECRETS and never reaches visitors, logs or error messages.

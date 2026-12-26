@@ -4,12 +4,15 @@ const fs = require('fs');
 const path = require('path');
 const fetchText = require('../utils/fetchText');
 const loadConfig = require('../utils/loadConfig');
+const Logger = require('../utils/Logger');
 const { auth } = require('../middleware');
 const {
   parseRemoteVersion,
   isAllowedRemoteUrl,
   createCachedLoader,
 } = require('../utils/versionCheck');
+
+const logger = new Logger();
 
 function tryReadJSON(p) {
   try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return null; }
@@ -60,7 +63,7 @@ router.get('/', (_req, res) => {
   try {
     res.json(getLocalInfo());
   } catch (error) {
-    console.error('Failed to read version/config:', error);
+    logger.log(`Failed to read version/config: ${error && error.message}`, 'ERROR');
     res.status(500).json({ error: 'Could not retrieve version', name: null, version: null });
   }
 });
@@ -73,7 +76,11 @@ router.get('/', (_req, res) => {
 const ALLOW_HTTP = false;
 
 const fetchRemoteText = (url) =>
-  fetchText(url, { timeoutMs: 5000, maxBytes: 256 * 1024 });
+  fetchText(url, {
+    timeoutMs: 5000,
+    maxBytes: 256 * 1024,
+    allowHttp: ALLOW_HTTP,
+  });
 
 const defaultRawBase = (info) => {
   const branch = (info.name === 'ignis-dev' || info.name === 'flame-dev') ? info.branches.dev : info.branches.stable;
@@ -123,7 +130,7 @@ router.get('/latest', auth, async (req, res) => {
     const remoteUrl = isDefault || req.isAuthenticated ? url : '';
     res.json({ success: true, data: { remoteVersion, remoteUrl, isDefault } });
   } catch (error) {
-    console.error('Update check failed:', error && error.message);
+    logger.log(`Update check failed: ${error && error.message}`, 'ERROR');
     res.status(502).json({ success: false, error: 'Update check failed' });
   }
 });
@@ -138,7 +145,7 @@ router.get('/latest/changelog', auth, async (req, res) => {
     const changelog = await loadChangelog(`${defaultRawBase(info)}/CHANGELOG.md`, forceOpts(req));
     res.json({ success: true, data: { changelog } });
   } catch (error) {
-    console.error('Remote changelog failed:', error && error.message);
+    logger.log(`Remote changelog failed: ${error && error.message}`, 'ERROR');
     res.status(502).json({ success: false, error: 'Update check failed' });
   }
 });

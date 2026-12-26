@@ -2,28 +2,21 @@ const asyncWrapper = require('../../middleware/asyncWrapper');
 const ErrorResponse = require('../../utils/ErrorResponse');
 const Bookmark = require('../../models/Bookmark');
 const { sequelize } = require('../../db');
+const { normalizeReorderEntries } = require('../../utils/validateReorder');
 
 // @desc      Reorder bookmarks
 // @route     PUT /api/bookmarks/0/reorder
-// @access    Public
+// @access    Private
 const reorderBookmarks = asyncWrapper(async (req, res, next) => {
   const bookmarks = req.body?.bookmarks;
   if (!Array.isArray(bookmarks)) {
     return next(new ErrorResponse('bookmarks must be an array', 400));
   }
-  const normalized = [];
-  for (const item of bookmarks) {
-    if (
-      !item ||
-      typeof item !== 'object' ||
-      !Number.isInteger(Number(item.id)) ||
-      !Number.isInteger(Number(item.orderId))
-    ) {
-      return next(
-        new ErrorResponse('Each entry must include integer id and orderId', 400)
-      );
-    }
-    normalized.push({ id: Number(item.id), orderId: Number(item.orderId) });
+  const normalized = normalizeReorderEntries(bookmarks);
+  if (!normalized) {
+    return next(
+      new ErrorResponse('Each entry must include integer id and orderId', 400)
+    );
   }
 
   // One transaction, sequential updates: SQLite has a single writer, so this is

@@ -41,6 +41,7 @@ export const Home = (): JSX.Element => {
     (state: State) => state.bookmarks.loading
   );
   const config = useSelector((state: State) => state.config.config);
+  const configLoading = useSelector((state: State) => state.config.loading);
   const isAuthenticated = useSelector(
     (state: State) => state.auth.isAuthenticated
   );
@@ -79,7 +80,7 @@ export const Home = (): JSX.Element => {
 
   // While logged in, refresh apps periodically so health-status dots stay current.
   // Skip ticks while the tab is hidden (nobody's looking at the dots) and instead
-  // refresh once when the tab regains focus — this avoids a steady background
+  // refresh once when the tab regains focus, avoiding a steady background
   // full-list fetch + grid re-render on tabs left open in the background.
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -97,12 +98,12 @@ export const Home = (): JSX.Element => {
     };
   }, [isAuthenticated]);
 
-  // Load bookmark categories
+  // Load bookmark categories only when the bookmarks section is enabled
   useEffect(() => {
-    if (!categories.length) {
+    if (!configLoading && !config.hideCategories && !categories.length) {
       getCategories();
     }
-  }, []);
+  }, [configLoading, config.hideCategories]);
 
   useEffect(() => {
     if (localSearch) {
@@ -152,6 +153,10 @@ export const Home = (): JSX.Element => {
       )}
 
       <Header calendar={calendar} />
+
+      {config.hideHeader && (
+        <h1 className="sr-only">{config.customTitle || 'Ignis'}</h1>
+      )}
 
       <main>
         {config.calendarShowUpcoming && !localSearch && (

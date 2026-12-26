@@ -8,6 +8,11 @@ const Bookmark = require('../../models/Bookmark');
 const File = require('../File');
 const ErrorResponse = require('../ErrorResponse');
 const loadConfig = require('../loadConfig');
+const themesStore = require('../themesStore');
+const queriesStore = require('../queriesStore');
+const { invalidateFlameCssCache } = require('../flameCssState');
+const { mergeBuiltinThemes } = require('../init/syncBuiltinThemes');
+const { themes: builtinThemes } = require('../init/themes.json');
 const { SECRET_KEYS } = require('./secrets');
 const { buildBackup } = require('./serialize');
 const { pickKnownKeys } = require('../../controllers/config/updateConfig');
@@ -24,6 +29,7 @@ const writeCustomCss = (css) => {
   const content = typeof css === 'string' ? css : '';
   new File(CSS_PATH).write(content, false);
   new File(DATA_CSS_PATH).write(content, false);
+  invalidateFlameCssCache();
 };
 
 // Snapshot current state to data/backups/pre-import-<timestamp>.json so a bad
@@ -39,13 +45,16 @@ const writeSafetyBackup = async () => {
 };
 
 // Merge imported config over current config.json (known keys only, same as
-// PUT /api/config), preserving live secrets (the
-// export omits them, so a naive merge would blank them out). Refresh the cache.
+// PUT /api/config), preserving live secrets and internal migration guards.
+// Refresh the cache.
 const restoreConfig = async (importedConfig = {}) => {
   const current = await loadConfig();
   const merged = { ...current, ...pickKnownKeys(current, importedConfig) };
   if ('useOrdering' in merged) {
     merged.useOrdering = safeOrderField(merged.useOrdering);
+  }
+  if ('appliedConfigMigrations' in current) {
+    merged.appliedConfigMigrations = current.appliedConfigMigrations;
   }
   for (const key of SECRET_KEYS) merged[key] = current[key];
   new File('data/config.json').write(merged, true, { mode: 0o600 });
@@ -87,10 +96,18 @@ const applyBackup = async (envelope) => {
   // Files: only after a successful DB commit. These are NOT transactional, so a
   // failure here can leave the DB restored but files partially written. We catch
   // and rethrow with the safety-snapshot path so the operator can recover by
-  // hand from data/backups/. (Recovery is manual — re-import the snapshot file.)
+  // hand from data/backups/. (Recovery is manual: re-import the snapshot file.)
   try {
-    new File('data/themes.json').write({ themes: data.themes || [] }, true);
-    new File('data/customQueries.json').write({ queries: data.queries || [] }, true);
+    const mergedThemes = mergeBuiltinThemes(data.themes || [], builtinThemes);
+    new File('data/themes.json').write({ themes: mergedThemes }, true);
+    themesStore.clearCache();
+
+    new File('data/customQueries.json').write(
+      { queries: data.queries || [] },
+      true
+    );
+    queriesStore.clearCache();
+
     writeCustomCss(data.customCss);
     await restoreConfig(data.config);
   } catch (err) {

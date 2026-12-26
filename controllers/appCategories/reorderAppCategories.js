@@ -2,6 +2,7 @@ const asyncWrapper = require('../../middleware/asyncWrapper');
 const ErrorResponse = require('../../utils/ErrorResponse');
 const AppCategory = require('../../models/AppCategory');
 const { sequelize } = require('../../db');
+const { normalizeReorderEntries } = require('../../utils/validateReorder');
 
 // @desc      Reorder application categories
 // @route     PUT /api/app-categories/update/order (and /api/app-categories/0/reorder)
@@ -11,19 +12,11 @@ const reorderAppCategories = asyncWrapper(async (req, res, next) => {
   if (!Array.isArray(categories)) {
     return next(new ErrorResponse('categories must be an array', 400));
   }
-  const normalized = [];
-  for (const item of categories) {
-    if (
-      !item ||
-      typeof item !== 'object' ||
-      !Number.isInteger(Number(item.id)) ||
-      !Number.isInteger(Number(item.orderId))
-    ) {
-      return next(
-        new ErrorResponse('Each entry must include integer id and orderId', 400)
-      );
-    }
-    normalized.push({ id: Number(item.id), orderId: Number(item.orderId) });
+  const normalized = normalizeReorderEntries(categories);
+  if (!normalized) {
+    return next(
+      new ErrorResponse('Each entry must include integer id and orderId', 400)
+    );
   }
 
   await sequelize.transaction(async (t) => {

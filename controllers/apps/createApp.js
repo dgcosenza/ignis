@@ -60,11 +60,31 @@ const normalizeCategoryId = async (raw) => {
 
 // @desc      Create new app
 // @route     POST /api/apps
-// @access    Public
+// @access    Private
 const createApp = asyncWrapper(async (req, res, next) => {
   const { pinAppsByDefault } = await loadConfig();
 
   let body = pickFields(req.body, ALLOWED_APP_FIELDS);
+
+  if (typeof body.name !== 'string' || !body.name.trim()) {
+    cleanupUploadedFile(req.file);
+    return next(new ErrorResponse('App name is required', 400));
+  }
+  if (typeof body.url !== 'string' || !body.url.trim()) {
+    cleanupUploadedFile(req.file);
+    return next(new ErrorResponse('App url is required', 400));
+  }
+  body.name = body.name.trim();
+  body.url = body.url.trim();
+
+  if (
+    'icon' in body &&
+    body.icon !== undefined &&
+    typeof body.icon !== 'string'
+  ) {
+    cleanupUploadedFile(req.file);
+    return next(new ErrorResponse('App icon must be a string', 400));
+  }
 
   if (
     isDangerousUrl(body.url) ||
@@ -84,7 +104,7 @@ const createApp = asyncWrapper(async (req, res, next) => {
     body.categoryId = normalizedCat.value;
   }
 
-  if (body.icon) {
+  if (typeof body.icon === 'string') {
     body.icon = body.icon.trim();
   }
 
@@ -92,10 +112,16 @@ const createApp = asyncWrapper(async (req, res, next) => {
     body.icon = req.file.filename;
   }
 
-  const app = await App.create({
-    ...body,
-    isPinned: pinAppsByDefault,
-  });
+  let app;
+  try {
+    app = await App.create({
+      ...body,
+      isPinned: pinAppsByDefault,
+    });
+  } catch (err) {
+    cleanupUploadedFile(req.file);
+    throw err;
+  }
 
   // If created with a health check on, probe immediately (fire-and-forget).
   if (app.statusCheckEnabled) {

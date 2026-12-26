@@ -31,7 +31,7 @@ const useKubernetes = async () => {
       ingresses = await listIngresses(k8s, kc);
     } catch (err) {
       // detailed error => connection fail
-      logger.log(`Can't connect to the Kubernetes API. Is Flame running in a cluster? Error: ${err.message}`, 'ERROR');
+      logger.log(`Can't connect to the Kubernetes API. Is Ignis running in a cluster? Error: ${err.message}`, 'ERROR');
       return; // stop no connection
     }
 

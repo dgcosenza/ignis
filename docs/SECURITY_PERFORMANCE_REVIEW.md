@@ -40,7 +40,7 @@ Analysed commit `77d1d4d` (v1.7.1) on 2026-10-10.
 
 **P1: icons.**
 
-- **Server.** New `GET /api/icons?names=mdiX,...` endpoint, public. It lazy-loads `@mdi/js` on first use and validates names against `^mdi[A-Z][A-Za-z0-9]*$` (at most 300 names, 8 KB query). Responses carry `Cache-Control: public, max-age=86400`.
+- **Server.** New `GET /api/icons?names=mdiX,mdiY` endpoint, public. It lazy-loads `@mdi/js` on first use and validates names against `^mdi[A-Z][A-Za-z0-9]*$` (at most 300 names, 8 KB query). Responses carry `Cache-Control: public, max-age=86400`.
 - **Client.** `Icon.tsx` batches the names requested in the same tick into one request and caches the results in memory. Unknown names fall back to `mdiCancel`, which is bundled statically.
 - **The `mdi-*.js` chunk no longer exists.** I measured in Chromium with brotli and three apps on the homescreen:
 
@@ -161,7 +161,7 @@ Changes:
   - Docker and Kubernetes discovery skip the app and log a warning.
   - `validateBackup` rejects the import.
   - On the client, `urlParser` returns `#` and `redirectUrl` does nothing.
-- **Verified end to end.** `javascript://%0a…` and `JaVa<TAB>ScRiPt:…` are both rejected with `400 Invalid URL scheme`. Unit tests are in `test/urlSafety.test.js`.
+- **Verified end to end.** `javascript://%0aalert(1)` and `JaVa<TAB>ScRiPt:alert(1)` are both rejected with `400 Invalid URL scheme`. Unit tests are in `test/urlSafety.test.js`.
 - **Existing data.** Dangerous URLs already in the database are not migrated. The client guards make them inert.
 
 **S3/P2: `/health`.**
@@ -255,7 +255,7 @@ default-src 'self'; script-src 'self'; object-src 'none'; frame-src 'none'; base
 
 ### S1 HIGH: an SVG icon can run script in the dashboard and steal the admin JWT (verified)
 
-`AppCard`/`BookmarkCard` render `.svg` icons with `<svg data-src=...>`. The `external-svg-loader` library fetches the SVG and **inlines it into the page** with `elem.innerHTML = ...`. Its sanitizer is a blocklist: it removes `<script>`, `on*` attributes and `href="javascript…"`. It does **not** remove `<foreignObject><iframe srcdoc="...">`. A `srcdoc` iframe runs with the dashboard's origin.
+`AppCard`/`BookmarkCard` render `.svg` icons with `<svg data-src="<url>">`. The `external-svg-loader` library fetches the SVG and **inlines it into the page** with `elem.innerHTML = svg`. Its sanitizer is a blocklist: it removes `<script>`, `on*` attributes and `href="javascript:"`. It does **not** remove `<foreignObject><iframe srcdoc="<html-payload>">`. A `srcdoc` iframe runs with the dashboard's origin.
 
 Proof of concept (headless Chromium, svg-loader 1.7.1). This SVG:
 
@@ -412,7 +412,7 @@ The icon picker in Settings can still lazy-load the full set. This should cut th
 - **Always running.** `syncApps` runs every 60 s forever. Unlike status checks, it does not pause when nobody is viewing.
 - **Unpins every app.** With `unpinStoppedApps` on, each run executes `UPDATE apps SET isPinned=false` across **all** apps, including manually created ones, then re-pins the discovered ones one row at a time, outside a transaction. A homescreen fetch that lands between the two steps sees discovered apps missing. Manually pinned apps get unpinned every minute.
 - **Docker and Kubernetes clobber each other.** With both on, the k8s pass unpins the Docker apps.
-- **Query is malformed.** `containers/json?{"status":["running"]}` should be `?filters=...`. It happens to work only because the default is running containers.
+- **Query is malformed.** `containers/json?{"status":["running"]}` should be `?filters=<json>`. It happens to work only because the default is running containers.
 - **Undeclared global.** `match` in `useDocker.js` is never declared, so it leaks onto the global object.
 
 **Fix:**

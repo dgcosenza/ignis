@@ -30,7 +30,7 @@ export default defineConfig({
     // Precompress build output to .gz and .br at max quality so the server can
     // serve a compressed payload without re-compressing on every request (see
     // express-static-gzip in api.js). Brotli at quality 11 also beats the
-    // on-the-fly gzip default — a meaningful first-load win for the large @mdi
+    // on-the-fly gzip default, a meaningful first-load win for the large @mdi
     // chunk, especially on low-power ARM/Raspberry Pi hosts.
     compression({
       algorithms: [

@@ -15,23 +15,30 @@ const getAllCategories = asyncWrapper(async (req, res, next) => {
 
   // categories visibility
   const where = req.isAuthenticated ? {} : { isPublic: true };
+  const bookmarkInclude = req.isAuthenticated
+    ? { model: Bookmark, as: 'bookmarks' }
+    : { model: Bookmark, as: 'bookmarks', where: { isPublic: true }, required: false };
 
   const order =
     safeOrder == 'name'
       ? [
           [Sequelize.fn('lower', Sequelize.col('Category.name')), 'ASC'],
+          ['id', 'ASC'],
           [Sequelize.fn('lower', Sequelize.col('bookmarks.name')), 'ASC'],
+          [{ model: Bookmark, as: 'bookmarks' }, 'id', 'ASC'],
         ]
       : [
           [safeOrder, 'ASC'],
+          ['id', 'ASC'],
           [{ model: Bookmark, as: 'bookmarks' }, safeOrder, 'ASC'],
+          [{ model: Bookmark, as: 'bookmarks' }, 'id', 'ASC'],
         ];
 
   // Note: the `section` column only exists on the tuna-combo fork's schema; on
   // legacy/revamped Flame it doesn't, so we don't filter by it (the old attempt
   // threw on every request and spammed a fallback warning).
   const categories = await Category.findAll({
-    include: [{ model: Bookmark, as: 'bookmarks' }],
+    include: [bookmarkInclude],
     order,
     where,
   });
@@ -45,7 +52,7 @@ const getAllCategories = asyncWrapper(async (req, res, next) => {
       .map((c) => c.get({ plain: true }))
       .map((c) => ({
         ...c,
-        bookmarks: c.bookmarks.filter((b) => b.isPublic),
+        bookmarks: (c.bookmarks || []).filter((b) => b.isPublic),
       }));
   }
 

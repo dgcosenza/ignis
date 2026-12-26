@@ -7,9 +7,13 @@ const logger = new Logger();
 // on AUTH_FAILED, because retrying with the same token can't succeed.
 const CLOSE_AUTH_FAILED = 4401;
 const CLOSE_AUTH_TIMEOUT = 4408;
+const CLOSE_TRY_AGAIN_LATER = 1013;
 
 // How long a new connection has to send its token before it is dropped.
 const AUTH_TIMEOUT_MS = 10000;
+
+// Cap concurrent WebSocket clients to prevent unbounded connection growth.
+const MAX_CLIENTS = 100;
 
 // True if `token` is a currently valid login token. verifyToken also rejects
 // tokens issued before a password change. Never throws.
@@ -23,7 +27,7 @@ const isValidToken = (token) => {
   }
 };
 
-// Parse a client's auth message: {"type":"auth","token":"..."}. Pure.
+// Parse a client's auth message: {"type":"auth","token":"<jwt>"}. Pure.
 const readAuthMessage = (data) => {
   try {
     const msg = JSON.parse(String(data));
@@ -36,7 +40,12 @@ const readAuthMessage = (data) => {
 };
 
 class Socket {
-  constructor(server, { authTimeoutMs = AUTH_TIMEOUT_MS } = {}) {
+  constructor(
+    server,
+    { authTimeoutMs = AUTH_TIMEOUT_MS, maxClients = MAX_CLIENTS } = {}
+  ) {
+    this.maxClients = maxClients;
+
     // Only /socket is served. Clients send one small auth message and nothing
     // else, so cap inbound frames at 1 KiB (ws default is 100 MiB) to stop
     // unauthenticated clients from forcing large allocations. Oversized frames
@@ -52,6 +61,11 @@ class Socket {
     });
 
     this.webSocketServer.on('connection', (webSocketClient) => {
+      if (this.webSocketServer.clients.size > this.maxClients) {
+        webSocketClient.close(CLOSE_TRY_AGAIN_LATER, 'Too many connections');
+        return;
+      }
+
       // Weather is only for logged-in users. The browser can't set headers on
       // a WebSocket, and a token in the URL would end up in access.log, so the
       // client sends its token as the first message instead. Until then it
@@ -103,6 +117,7 @@ class Socket {
         }
       });
     }, 30000);
+    this.heartbeat.unref();
 
     this.webSocketServer.on('close', () => {
       clearInterval(this.heartbeat);
@@ -128,9 +143,26 @@ class Socket {
       }
     });
   }
+
+  // Stop heartbeat, disconnect all clients, and close the WebSocket server.
+  close() {
+    clearInterval(this.heartbeat);
+    this.webSocketServer.clients.forEach((client) => {
+      try {
+        client.close(1001, 'Server shutting down');
+      } catch {
+        client.terminate();
+      }
+    });
+    return new Promise((resolve) => {
+      this.webSocketServer.close(() => resolve());
+    });
+  }
 }
 
 Socket.CLOSE_AUTH_FAILED = CLOSE_AUTH_FAILED;
 Socket.CLOSE_AUTH_TIMEOUT = CLOSE_AUTH_TIMEOUT;
+Socket.CLOSE_TRY_AGAIN_LATER = CLOSE_TRY_AGAIN_LATER;
+Socket.MAX_CLIENTS = MAX_CLIENTS;
 Socket.readAuthMessage = readAuthMessage;
 module.exports = Socket;

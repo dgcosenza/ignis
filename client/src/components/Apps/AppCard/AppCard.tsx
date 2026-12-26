@@ -43,6 +43,10 @@ const AppCardComponent = ({
       <img
         src={dashUrl}
         alt={`${app.name} logo`}
+        width={32}
+        height={32}
+        loading="lazy"
+        decoding="async"
         className={classes.CustomIcon}
         draggable={false}
       />
@@ -54,6 +58,10 @@ const AppCardComponent = ({
       <img
         src={source}
         alt={`${app.name} icon`}
+        width={32}
+        height={32}
+        loading="lazy"
+        decoding="async"
         className={classes.CustomIcon}
         draggable={false}
       />
@@ -87,8 +95,10 @@ const AppCardComponent = ({
       // navigation (the card opens). Chromium doesn't hijack it the same way.
       draggable={false}
     >
-      <div className={classes.AppCardIcon}>{iconEl}</div>
-      <div className={classes.AppCardDetails}>
+      <div className={classes.AppCardIcon} data-app-card-icon="true">
+        {iconEl}
+      </div>
+      <div className={classes.AppCardDetails} data-app-card-details="true">
         <HeadingTag className={classes.AppCardTitle}>{app.name}</HeadingTag>
         <span>{!app.description.length ? displayUrl : app.description}</span>
       </div>
@@ -97,6 +107,8 @@ const AppCardComponent = ({
           className={`${classes.StatusDot} ${
             app.status === 'online' ? classes.online : classes.offline
           }`}
+          role="img"
+          aria-label={`Status: ${app.status}`}
           title={`Status: ${app.status}`}
         />
       )}

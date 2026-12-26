@@ -47,28 +47,58 @@ const buildDockerRequest = (host) => {
 };
 
 const DOCKER_TIMEOUT_MS = 10000;
+const MAX_DOCKER_BODY_BYTES = 10 * 1024 * 1024;
 
 // GET a Docker API URL and parse the JSON body. Built-in fetch can't talk to a
 // unix socket, so the local socket goes through node:http; TCP hosts use fetch.
-// Rejects on non-2xx, like axios did.
+// Both paths enforce a hard timeout and a 10 MB body cap.
 const dockerGet = async ({ url, socketPath }) => {
   if (!socketPath) {
-    const res = await fetch(url, { signal: AbortSignal.timeout(DOCKER_TIMEOUT_MS) });
-    if (!res.ok) throw new Error(`Docker API responded with HTTP ${res.status}`);
-    return res.json();
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(DOCKER_TIMEOUT_MS),
+    });
+    if (!res.ok) {
+      if (res.body) await res.body.cancel();
+      throw new Error(`Docker API responded with HTTP ${res.status}`);
+    }
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of res.body) {
+      size += chunk.length;
+      if (size > MAX_DOCKER_BODY_BYTES) {
+        throw new Error('Docker API response too large');
+      }
+      chunks.push(chunk);
+    }
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
   }
 
   const { pathname, search } = new URL(url);
   return new Promise((resolve, reject) => {
     const req = http.get(
-      { socketPath, path: pathname + search, timeout: DOCKER_TIMEOUT_MS },
+      {
+        socketPath,
+        path: pathname + search,
+        timeout: DOCKER_TIMEOUT_MS,
+        signal: AbortSignal.timeout(DOCKER_TIMEOUT_MS),
+      },
       (res) => {
         const chunks = [];
-        res.on('data', (c) => chunks.push(c));
+        let size = 0;
+        res.on('data', (c) => {
+          size += c.length;
+          if (size > MAX_DOCKER_BODY_BYTES) {
+            req.destroy(new Error('Docker API response too large'));
+            return;
+          }
+          chunks.push(c);
+        });
         res.on('error', reject);
         res.on('end', () => {
           if (res.statusCode < 200 || res.statusCode >= 300) {
-            return reject(new Error(`Docker API responded with HTTP ${res.statusCode}`));
+            return reject(
+              new Error(`Docker API responded with HTTP ${res.statusCode}`)
+            );
           }
           try {
             resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));
@@ -78,7 +108,9 @@ const dockerGet = async ({ url, socketPath }) => {
         });
       }
     );
-    req.on('timeout', () => req.destroy(new Error('Docker API request timed out')));
+    req.on('timeout', () =>
+      req.destroy(new Error('Docker API request timed out'))
+    );
     req.on('error', reject);
   });
 };
@@ -99,14 +131,16 @@ const useDocker = async () => {
     logger.log(`Can't connect to the Docker API on ${host}`, 'ERROR');
   }
 
-  if (containers) {
+  if (Array.isArray(containers)) {
     const safeOrder = safeOrderField(orderType);
     const apps = await App.findAll({
       order: [[safeOrder, 'ASC']],
     });
 
     // Filter out containers without any annotations
-    containers = containers.filter((e) => Object.keys(e.Labels).length !== 0);
+    containers = containers.filter(
+      (e) => e && e.Labels && Object.keys(e.Labels).length !== 0
+    );
 
     const dockerApps = [];
 
@@ -120,7 +154,7 @@ const useDocker = async () => {
             // Traefik 1.x
             let value = labels[label];
 
-            if (value.indexOf('Host') !== -1) {
+            if (typeof value === 'string' && value.indexOf('Host') !== -1) {
               value = value.split('Host:')[1];
               labels['flame.url'] =
                 'https://' + value.split(',').join(';https://');
@@ -129,7 +163,7 @@ const useDocker = async () => {
             // Traefik 2.x
             const value = labels[label];
 
-            if (value.indexOf('Host') !== -1) {
+            if (typeof value === 'string' && value.indexOf('Host') !== -1) {
               const regex = /\`([a-zA-Z0-9\.\-]+)\`/g;
               const domains = [];
 
@@ -152,15 +186,14 @@ const useDocker = async () => {
         'flame.url' in labels &&
         /^app/.test(labels['flame.type'])
       ) {
-        for (let i = 0; i < labels['flame.name'].split(';').length; i++) {
-          const names = labels['flame.name'].split(';');
-          const urls = labels['flame.url'].split(';');
-          let icons = '';
+        const names = String(labels['flame.name']).split(';');
+        const urls = String(labels['flame.url']).split(';');
+        const icons =
+          'flame.icon' in labels && typeof labels['flame.icon'] === 'string'
+            ? labels['flame.icon'].split(';')
+            : [];
 
-          if ('flame.icon' in labels) {
-            icons = labels['flame.icon'].split(';');
-          }
-
+        for (let i = 0; i < names.length; i++) {
           const appUrl = urls[i] || urls[0];
           if (isDangerousUrl(appUrl)) {
             logger.log(
@@ -202,5 +235,6 @@ const useDocker = async () => {
 
 useDocker.buildDockerRequest = buildDockerRequest;
 useDocker.dockerGet = dockerGet;
+useDocker.MAX_DOCKER_BODY_BYTES = MAX_DOCKER_BODY_BYTES;
 
 module.exports = useDocker;

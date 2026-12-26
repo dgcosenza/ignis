@@ -62,7 +62,7 @@ const isTruthyFlag = (v) => v === true || v === 1 || v === '1';
 
 // @desc      Update app
 // @route     PUT /api/apps/:id
-// @access    Public
+// @access    Private
 const updateApp = asyncWrapper(async (req, res, next) => {
   let app = await App.findOne({
     where: { id: req.params.id },
@@ -79,6 +79,31 @@ const updateApp = asyncWrapper(async (req, res, next) => {
   }
 
   let body = pickFields(req.body, ALLOWED_APP_FIELDS);
+
+  if ('name' in body) {
+    if (typeof body.name !== 'string' || !body.name.trim()) {
+      cleanupUploadedFile(req.file);
+      return next(new ErrorResponse('App name cannot be empty', 400));
+    }
+    body.name = body.name.trim();
+  }
+
+  if ('url' in body) {
+    if (typeof body.url !== 'string' || !body.url.trim()) {
+      cleanupUploadedFile(req.file);
+      return next(new ErrorResponse('App url cannot be empty', 400));
+    }
+    body.url = body.url.trim();
+  }
+
+  if (
+    'icon' in body &&
+    body.icon !== undefined &&
+    typeof body.icon !== 'string'
+  ) {
+    cleanupUploadedFile(req.file);
+    return next(new ErrorResponse('App icon must be a string', 400));
+  }
 
   if (
     isDangerousUrl(body.url) ||
@@ -98,7 +123,7 @@ const updateApp = asyncWrapper(async (req, res, next) => {
     body.categoryId = normalizedCat.value;
   }
 
-  if (body.icon) {
+  if (typeof body.icon === 'string') {
     body.icon = body.icon.trim();
   }
 
@@ -112,7 +137,12 @@ const updateApp = asyncWrapper(async (req, res, next) => {
     body.statusCheckedAt = null;
   }
 
-  app = await app.update(body);
+  try {
+    app = await app.update(body);
+  } catch (err) {
+    cleanupUploadedFile(req.file);
+    throw err;
+  }
 
   // If enabled, probe immediately (fire-and-forget) so the dot populates promptly
   // instead of waiting for the next scheduled tick.

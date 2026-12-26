@@ -4,7 +4,7 @@ const checkFileExists = require('../utils/checkFileExists');
 const initConfig = require('../utils/init/initConfig');
 
 // Runtime source of truth for configuration is `data/config.json`. The `config`
-// SQLite table is legacy — it is only read once by the 01_new-config migration to
+// SQLite table is legacy - it is only read once by the 01_new-config migration to
 // seed config.json and is never read or written at runtime. Keep all runtime
 // config flowing through this module so there is a single, cached source.
 //
@@ -19,7 +19,7 @@ let cache = null;
 let watcherStarted = false;
 
 // Watch the file so external edits invalidate the cache. Best-effort: file
-// watching can be unreliable on some bind mounts, so failures are non-fatal —
+// watching can be unreliable on some bind mounts, so failures are non-fatal -
 // the worst case is that an external edit isn't picked up until restart.
 const startWatcher = () => {
   if (watcherStarted) return;

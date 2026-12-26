@@ -10,6 +10,15 @@ const mapResult = (probe) => (probe && probe.ok ? 'online' : 'offline');
 // so the server stops sending.
 const PROBE_TIMEOUT_MS = 5000;
 
+const NON_RETRYABLE_NAMES = new Set(['TimeoutError', 'AbortError']);
+const NON_RETRYABLE_CODES = new Set([
+  'ENOTFOUND',
+  'ECONNREFUSED',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'ERR_INVALID_URL',
+]);
+
 // fetch refuses URLs with embedded credentials (http://user:pass@host). The
 // probe only needs any HTTP response (a 401 still means "up"), so drop them.
 // Only http: and https: URLs may be probed; other schemes (e.g. steam://,
@@ -17,15 +26,36 @@ const PROBE_TIMEOUT_MS = 5000;
 const withoutCredentials = (url) => {
   const u = new URL(url);
   if (u.protocol !== 'http:' && u.protocol !== 'https:') {
-    throw new Error('Unsupported status check protocol');
+    const err = new Error('Unsupported status check protocol');
+    err.code = 'ERR_UNSUPPORTED_PROTOCOL';
+    throw err;
   }
   u.username = '';
   u.password = '';
   return u.href;
 };
 
-const probeOnce = async (method, url) => {
-  const res = await fetch(withoutCredentials(url), {
+const shouldSkipGetRetry = (err) => {
+  if (!err) return false;
+  if (err.code === 'ERR_UNSUPPORTED_PROTOCOL') return true;
+  if (NON_RETRYABLE_NAMES.has(err.name)) return true;
+
+  const codes = [];
+  if (err.code) codes.push(err.code);
+  if (err.cause) {
+    if (NON_RETRYABLE_NAMES.has(err.cause.name)) return true;
+    if (err.cause.code) codes.push(err.cause.code);
+    if (Array.isArray(err.cause.errors)) {
+      for (const inner of err.cause.errors) {
+        if (inner && inner.code) codes.push(inner.code);
+      }
+    }
+  }
+  return codes.some((code) => NON_RETRYABLE_CODES.has(code));
+};
+
+const probeOnce = async (method, targetUrl) => {
+  const res = await fetch(targetUrl, {
     method,
     redirect: 'follow',
     signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
@@ -35,13 +65,24 @@ const probeOnce = async (method, url) => {
 };
 
 const probe = async (url) => {
+  let targetUrl;
   try {
-    return await probeOnce('HEAD', url);
+    targetUrl = withoutCredentials(url);
+  } catch {
+    return { ok: false };
+  }
+
+  try {
+    return await probeOnce('HEAD', targetUrl);
   } catch (err) {
-    // Some servers reject HEAD — retry with GET before declaring offline.
+    if (shouldSkipGetRetry(err)) {
+      return { ok: false };
+    }
+    // Some servers reset or reject HEAD at the socket level - retry with GET
+    // before declaring offline.
     try {
-      return await probeOnce('GET', url);
-    } catch (e2) {
+      return await probeOnce('GET', targetUrl);
+    } catch {
       return { ok: false };
     }
   }
@@ -49,4 +90,4 @@ const probe = async (url) => {
 
 const checkAppStatus = async (url) => mapResult(await probe(url));
 
-module.exports = { mapResult, probe, checkAppStatus };
+module.exports = { mapResult, probe, checkAppStatus, shouldSkipGetRetry };

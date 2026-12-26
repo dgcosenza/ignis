@@ -46,17 +46,19 @@ const BookmarkCardComponent = (props: Props): JSX.Element => {
 
   return (
     <div className={classes.BookmarkCard}>
-      <HeadingTag
-        className={
-          fromHomepage || !isAuthenticated ? '' : classes.BookmarkHeader
-        }
-        onClick={() => {
-          if (!fromHomepage && isAuthenticated) {
-            setEditCategory(category);
-          }
-        }}
-      >
-        {category.name}
+      <HeadingTag>
+        {fromHomepage || !isAuthenticated ? (
+          category.name
+        ) : (
+          <button
+            type="button"
+            className={classes.BookmarkHeader}
+            onClick={() => setEditCategory(category)}
+            aria-label={`Edit ${category.name} bookmarks`}
+          >
+            {category.name}
+          </button>
+        )}
       </HeadingTag>
 
       <div className={classes.Bookmarks}>
@@ -75,6 +77,10 @@ const BookmarkCardComponent = (props: Props): JSX.Element => {
                   <img
                     src={dashUrl}
                     alt={`${name} logo`}
+                    width={18}
+                    height={18}
+                    loading="lazy"
+                    decoding="async"
                     className={classes.CustomIcon}
                     draggable={false}
                   />
@@ -89,6 +95,10 @@ const BookmarkCardComponent = (props: Props): JSX.Element => {
                     <img
                       src={source}
                       alt={`${name} icon`}
+                      width={18}
+                      height={18}
+                      loading="lazy"
+                      decoding="async"
                       className={classes.CustomIcon}
                       draggable={false}
                     />

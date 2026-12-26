@@ -155,9 +155,23 @@ export const WeatherSettings = (): JSX.Element => {
           step="any"
           lang="en-150"
         />
-        <span onClick={getLocation}>
-          <a href="#">Click to get current location</a>
-        </span>
+        <button
+          type="button"
+          onClick={getLocation}
+          style={{
+            background: 'none',
+            border: 'none',
+            padding: 0,
+            marginTop: '2px',
+            color: 'var(--color-accent)',
+            font: 'inherit',
+            fontSize: '12px',
+            cursor: 'pointer',
+            textDecoration: 'underline',
+          }}
+        >
+          Click to get current location
+        </button>
       </InputGroup>
 
       {/* LONG */}

@@ -34,12 +34,14 @@
 }
 
 .SettingsLink {
-  visibility: visible;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--color-accent);
 }
 
 @media (min-width: 769px) {
   .SettingsLink {
-    visibility: hidden;
+    display: none;
   }
 }

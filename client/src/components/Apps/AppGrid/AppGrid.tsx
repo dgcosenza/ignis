@@ -48,30 +48,57 @@ const AppGridComponent = (props: Props): JSX.Element => {
 
     let rafId = 0;
     let lastWidth = container.clientWidth;
+    let lastApplied = container.style.getPropertyValue(
+      '--app-card-uniform-height'
+    );
 
+    // Measure every card's natural intrinsic height in a single read pass
+    // without toggling DOM attributes or clearing --app-card-uniform-height.
+    // Because .AppCard is a flex row with align-items: center, its icon and
+    // details children keep their true content height even when the card is
+    // stretched to the uniform row height.
     const syncUniformHeight = (): void => {
-      container.setAttribute('data-measuring', 'true');
-      container.style.removeProperty('--app-card-uniform-height');
       const cards = container.querySelectorAll<HTMLElement>(
         'a[data-app-card], a[class*="_AppCard_"]'
       );
+      if (!cards.length) return;
+
+      const cs = window.getComputedStyle(cards[0]);
+      const verticalChrome =
+        (parseFloat(cs.paddingTop) || 0) +
+        (parseFloat(cs.paddingBottom) || 0) +
+        (parseFloat(cs.borderTopWidth) || 0) +
+        (parseFloat(cs.borderBottomWidth) || 0);
+
       let maxHeight = 0;
       cards.forEach((card) => {
-        const h = card.getBoundingClientRect().height;
+        const iconEl = card.querySelector<HTMLElement>('[data-app-card-icon]');
+        const detailsEl = card.querySelector<HTMLElement>(
+          '[data-app-card-details]'
+        );
+        const h =
+          iconEl || detailsEl
+            ? Math.max(iconEl?.offsetHeight ?? 0, detailsEl?.offsetHeight ?? 0) +
+              verticalChrome
+            : card.offsetHeight;
         if (h > maxHeight) maxHeight = h;
       });
-      container.removeAttribute('data-measuring');
+
       if (maxHeight > 0) {
-        container.style.setProperty(
-          '--app-card-uniform-height',
-          `${Math.ceil(maxHeight)}px`
-        );
+        const nextValue = `${Math.ceil(maxHeight)}px`;
+        if (nextValue !== lastApplied) {
+          container.style.setProperty('--app-card-uniform-height', nextValue);
+          lastApplied = nextValue;
+        }
       }
     };
 
     const scheduleSync = (): void => {
       if (rafId) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(syncUniformHeight);
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        syncUniformHeight();
+      });
     };
 
     syncUniformHeight();
@@ -82,15 +109,12 @@ const AppGridComponent = (props: Props): JSX.Element => {
       scheduleSync();
     });
     ro.observe(container);
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(scheduleSync).catch(() => undefined);
-    }
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
       ro.disconnect();
     };
-  }, [props.apps, appCategories, props.searching, fromHomepage]);
+  }, [props.apps, appCategories, props.searching, fromHomepage, props.sortable]);
 
   // Empty states (unchanged from the presentational version).
   if (!(props.searching || props.apps.length)) {

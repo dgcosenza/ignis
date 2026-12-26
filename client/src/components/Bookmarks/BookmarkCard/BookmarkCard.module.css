@@ -11,8 +11,19 @@
   text-transform: uppercase;
 }
 
-.BookmarkHeader:hover {
+.BookmarkHeader {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  text-align: left;
   cursor: pointer;
+}
+
+.BookmarkHeader:hover {
+  text-decoration: underline;
 }
 
 .Bookmarks {
@@ -22,13 +33,19 @@
 
 .Bookmarks a {
   line-height: 2;
-  transition: all 0.25s;
+  transition: transform 0.2s ease, color 0.15s ease;
   display: flex;
 }
 
 .BookmarkCard a:hover {
   text-decoration: underline;
-  padding-left: 10px;
+  transform: translateX(6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .BookmarkCard a:hover {
+    transform: none;
+  }
 }
 
 .BookmarkIcon {

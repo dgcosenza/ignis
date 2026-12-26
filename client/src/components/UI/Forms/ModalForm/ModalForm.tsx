@@ -18,9 +18,14 @@ export const ModalForm = (props: ComponentProps): JSX.Element => {
 
   return (
     <div className={classes.ModalForm}>
-      <div className={classes.ModalFormIcon} onClick={_modalHandler}>
+      <button
+        type="button"
+        className={classes.ModalFormIcon}
+        onClick={_modalHandler}
+        aria-label="Close modal"
+      >
         <Icon icon="mdiClose" />
-      </div>
+      </button>
       <form onSubmit={(e) => props.formHandler(e)}>{props.children}</form>
     </div>
   );

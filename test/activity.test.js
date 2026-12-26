@@ -18,6 +18,6 @@ test('isActive is true within the window after a view', () => {
 
 test('isActive is false once the view falls outside the window', () => {
   markActive();
-  // A zero/negative window means "viewed strictly in the future" — never true.
+  // A zero/negative window means "viewed strictly in the future" - never true.
   assert.strictEqual(isActive(-1), false);
 });

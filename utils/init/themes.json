@@ -10,6 +10,87 @@
       "isCustom": false
     },
     {
+      "name": "midnight-arctic",
+      "colors": {
+        "background": "#08151D",
+        "primary": "#E5F3F9",
+        "accent": "#38BDF8"
+      },
+      "isCustom": false
+    },
+    {
+      "name": "midnight-jade",
+      "colors": {
+        "background": "#081617",
+        "primary": "#E4F4F4",
+        "accent": "#2DD4BF"
+      },
+      "isCustom": false
+    },
+    {
+      "name": "midnight-emerald",
+      "colors": {
+        "background": "#071612",
+        "primary": "#E4F5EE",
+        "accent": "#34D399"
+      },
+      "isCustom": false
+    },
+    {
+      "name": "midnight-amber",
+      "colors": {
+        "background": "#171208",
+        "primary": "#F6F0E2",
+        "accent": "#FBBF24"
+      },
+      "isCustom": false
+    },
+    {
+      "name": "midnight-ember",
+      "colors": {
+        "background": "#1A0E0B",
+        "primary": "#F7ECE6",
+        "accent": "#FB923C"
+      },
+      "isCustom": false
+    },
+    {
+      "name": "midnight-crimson",
+      "colors": {
+        "background": "#1B0B12",
+        "primary": "#F8E9EE",
+        "accent": "#FB7185"
+      },
+      "isCustom": false
+    },
+    {
+      "name": "midnight-amethyst",
+      "colors": {
+        "background": "#130C21",
+        "primary": "#EFEAF9",
+        "accent": "#C084FC"
+      },
+      "isCustom": false
+    },
+    {
+      "name": "midnight-nord",
+      "colors": {
+        "background": "#141A24",
+        "primary": "#ECEFF4",
+        "accent": "#88C0D0"
+      },
+      "isCustom": false
+    },
+    {
+      "name": "midnight-obsidian",
+      "colors": {
+        "background": "#101216",
+        "primary": "#ECEFF4",
+        "accent": "#A1B0C8"
+      },
+      "isCustom": false
+    },
+    {
       "name": "fnx-catalog",
       "colors": {
         "background": "#0B1020",

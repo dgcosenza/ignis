@@ -11,10 +11,6 @@
   align-items: stretch;
 }
 
-:global([data-measuring='true']) .AppGrid {
-  grid-auto-rows: auto;
-}
-
 .AppCategoryGroups {
   display: flex;
   flex-direction: column;
