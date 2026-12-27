@@ -45,7 +45,9 @@ const loadSvg = (url: string): Promise<SVGSVGElement | null> => {
 
   if (!pending) {
     pending = Promise.all([
-      fetch(url).then((res) => (res.ok ? res.text() : null)),
+      fetch(url, { credentials: 'same-origin' }).then((res) =>
+        res.ok ? res.text() : null
+      ),
       loadPurify(),
     ])
       .then(([text, DOMPurify]) => {

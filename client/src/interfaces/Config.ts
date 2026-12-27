@@ -71,4 +71,6 @@ export interface Config {
   calendarDays: number;
   // When true, visitors who aren't logged in see no events at all.
   calendarHideFromGuests: boolean;
+  // When true, visitors must sign in before viewing any dashboard content.
+  requireLogin: boolean;
 }

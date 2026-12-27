@@ -3,87 +3,189 @@ import { ApiResponse } from '../../interfaces';
 import { ActionType } from '../action-types';
 import {
   AuthErrorAction,
-  AutoLoginAction,
+  BootstrapSessionAction,
   LoginAction,
   LogoutAction,
+  SessionBootstrapPayload,
 } from '../actions/auth';
+import { State } from '../reducers';
 import { http, HttpError } from '../../utility/http';
-import { getAppCategories, getApps, getCategories, getConfig } from '.';
+import { clearLegacyAuthStorage } from '../../utility/applyAuth';
+import { DEFAULT_MIDNIGHT_COLORS } from '../../utility/themeTokens';
+import { getAppCategories, getApps } from './app';
+import { getCategories } from './bookmark';
+import { fetchQueries, getConfig } from './config';
+import { setTheme } from './theme';
+
+export interface LoginResult {
+  ok: boolean;
+  error?: string;
+  retryAfter?: number | null;
+}
+
+const formatLoginError = (err: unknown): { message: string; retryAfter: number | null } => {
+  const apiError = err as HttpError<{ error?: string; retryAfter?: number }>;
+  const status = apiError?.response?.status;
+  const retryAfter =
+    apiError?.response?.retryAfter ??
+    (typeof apiError?.response?.data?.retryAfter === 'number'
+      ? apiError.response.data.retryAfter
+      : null);
+
+  if (status === 429) {
+    if (retryAfter && retryAfter >= 60) {
+      const minutes = Math.ceil(retryAfter / 60);
+      return {
+        message: `Too many failed login attempts. Try again in ${minutes} ${
+          minutes === 1 ? 'minute' : 'minutes'
+        }.`,
+        retryAfter,
+      };
+    }
+    if (retryAfter && retryAfter > 0) {
+      return {
+        message: `Too many failed login attempts. Try again in ${retryAfter} seconds.`,
+        retryAfter,
+      };
+    }
+    return {
+      message: 'Too many failed login attempts. Please try again later.',
+      retryAfter: null,
+    };
+  }
+
+  const serverMsg = apiError?.response?.data?.error;
+  if (typeof serverMsg === 'string' && serverMsg.trim()) {
+    return { message: serverMsg, retryAfter: null };
+  }
+
+  return {
+    message: 'Unable to sign in right now. Please try again.',
+    retryAfter: null,
+  };
+};
+
+export const bootstrapSession =
+  () => async (dispatch: Dispatch<BootstrapSessionAction>) => {
+    clearLegacyAuthStorage();
+
+    try {
+      const res = await http.get<ApiResponse<SessionBootstrapPayload>>(
+        '/api/auth/session'
+      );
+      const session = res.data.data;
+
+      dispatch({
+        type: ActionType.bootstrapSession,
+        payload: session,
+      });
+
+      if (session.customTitle) {
+        document.title = session.customTitle;
+      }
+
+      if (!localStorage.theme && session.theme?.colors) {
+        dispatch<any>(setTheme(session.theme.colors, false));
+      }
+
+      if (session.authenticated || !session.requireLogin) {
+        dispatch<any>(getConfig());
+        dispatch<any>(fetchQueries());
+      }
+    } catch {
+      dispatch({
+        type: ActionType.bootstrapSession,
+        payload: {
+          authenticated: false,
+          requireLogin: true,
+          requireLoginLocked: false,
+          usernameRequired: false,
+          expiresAt: null,
+          customTitle: 'Ignis',
+          theme: {
+            name: 'ignis-midnight',
+            colors: { ...DEFAULT_MIDNIGHT_COLORS },
+          },
+        },
+      });
+    }
+  };
 
 export const login =
-  (formData: { password: string; duration: string }) =>
-  async (dispatch: Dispatch<LoginAction>) => {
+  (formData: { username?: string; password: string; duration: string }) =>
+  async (dispatch: Dispatch<LoginAction>): Promise<LoginResult> => {
+    clearLegacyAuthStorage();
+
     try {
-      const res = await http.post<ApiResponse<{ token: string }>>(
-        '/api/auth',
-        formData
-      );
+      const payload: { username?: string; password: string; duration: string } = {
+        password: formData.password,
+        duration: formData.duration,
+      };
+      if (formData.username !== undefined) {
+        payload.username = formData.username;
+      }
 
-      localStorage.setItem('token', res.data.data.token);
+      const res = await http.post<
+        ApiResponse<{ authenticated: boolean; expiresAt: number | null }>
+      >('/api/auth/login', payload);
 
-      // Visitors get a masked config (no weather key, Pi-hole addresses or
-      // calendar links). Reload it with the new token before the settings
-      // pages appear, or they open with those fields empty and saving would
-      // overwrite the real values.
+      const expiresAt = res.data.data?.expiresAt ?? null;
+
+      // Load full authenticated config before revealing dashboard/settings so
+      // admin-only fields (weather key, Pi-hole, calendars) are populated.
       await dispatch<any>(getConfig());
 
       dispatch({
         type: ActionType.login,
-        payload: res.data.data.token,
+        payload: { expiresAt },
       });
 
+      dispatch<any>(fetchQueries());
       dispatch<any>(getApps());
       dispatch<any>(getAppCategories());
       dispatch<any>(getCategories());
+
+      return { ok: true };
     } catch (err) {
-      dispatch<any>(authError(err, true));
+      const { message, retryAfter } = formatLoginError(err);
+      dispatch<any>(authError(err, false));
+      return { ok: false, error: message, retryAfter };
     }
   };
 
-export const logout = () => (dispatch: Dispatch<LogoutAction>) => {
-  localStorage.removeItem('token');
+export const logout =
+  () => async (dispatch: Dispatch<LogoutAction>, getState: () => State) => {
+    clearLegacyAuthStorage();
 
-  dispatch({
-    type: ActionType.logout,
-  });
+    try {
+      await http.post('/api/auth/logout');
+    } catch {
+      // Clear local session state even if the network request fails.
+    }
 
-  // Drop the admin-only values from the store.
-  dispatch<any>(getConfig());
-  dispatch<any>(getApps());
-  dispatch<any>(getAppCategories());
-  dispatch<any>(getCategories());
-};
-
-export const autoLogin = () => async (dispatch: Dispatch<AutoLoginAction>) => {
-  const token: string = localStorage.token;
-
-  try {
-    await http.post<ApiResponse<{ token: { isValid: boolean } }>>(
-      '/api/auth/validate',
-      { token }
-    );
+    const requireLogin = getState().auth.requireLogin;
 
     dispatch({
-      type: ActionType.autoLogin,
-      payload: token,
+      type: ActionType.logout,
     });
 
-    // No re-fetch of apps/categories here: every list request already sends
-    // the stored token (applyAuth), so whatever loaded them on this page load
-    // got the authenticated data. Re-fetching only duplicated both requests
-    // and re-rendered every card. An invalid token still re-fetches as a guest
-    // (authError below).
-  } catch (err) {
-    dispatch<any>(authError(err, false));
-  }
-};
+    if (!requireLogin) {
+      // Public dashboard mode: reload guest-visible items.
+      dispatch<any>(getConfig());
+      dispatch<any>(fetchQueries());
+      dispatch<any>(getApps());
+      dispatch<any>(getAppCategories());
+      dispatch<any>(getCategories());
+    }
+  };
+
+export const autoLogin = () => bootstrapSession();
 
 export const authError =
   (error: unknown, showNotification: boolean) =>
-  (dispatch: Dispatch<AuthErrorAction>) => {
+  (dispatch: Dispatch<AuthErrorAction>, getState: () => State) => {
     const apiError = error as HttpError;
 
-    // Ends the token check, so ProtectedRoute stops waiting.
     dispatch({ type: ActionType.authError });
 
     if (showNotification) {
@@ -91,12 +193,15 @@ export const authError =
         type: ActionType.createNotification,
         payload: {
           title: 'Error',
-          message: apiError.response?.data.error,
+          message:
+            apiError.response?.data?.error || 'Authentication failed.',
         },
       });
     }
 
-    dispatch<any>(getApps());
-    dispatch<any>(getAppCategories());
-    dispatch<any>(getCategories());
+    if (!getState().auth.requireLogin) {
+      dispatch<any>(getApps());
+      dispatch<any>(getAppCategories());
+      dispatch<any>(getCategories());
+    }
   };

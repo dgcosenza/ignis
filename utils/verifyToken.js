@@ -1,9 +1,10 @@
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const fingerprint = require('./passwordFingerprint');
+const { isTokenRevoked } = require('./tokenRevocation');
 
-// Verifies signature (HS256 only), expiry, and that the token was issued under
-// the current admin password. Returns the decoded payload or throws.
+// Verifies signature (HS256 only), expiry, current credentials fingerprint,
+// and server-side revocation state. Returns the decoded payload or throws.
 const verifyToken = (token) => {
   const decoded = jwt.verify(token, process.env.SECRET, {
     algorithms: ['HS256'],
@@ -21,6 +22,10 @@ const verifyToken = (token) => {
     !crypto.timingSafeEqual(given, expected)
   ) {
     throw new Error('Token does not match current password');
+  }
+
+  if (isTokenRevoked(token, decoded)) {
+    throw new Error('Token has been revoked');
   }
 
   return decoded;

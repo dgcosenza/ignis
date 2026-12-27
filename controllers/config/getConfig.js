@@ -1,5 +1,9 @@
 const asyncWrapper = require('../../middleware/asyncWrapper');
 const loadConfig = require('../../utils/loadConfig');
+const {
+  isRequireLoginLocked,
+  resolveRequireLogin,
+} = require('../../utils/authConfig');
 
 // Never expose secrets or login-only widgets to unauthenticated clients;
 // authenticated requests (e.g. the settings form) get the real values.
@@ -36,10 +40,14 @@ const maskConfigForViewer = (config, isAuthenticated) => {
 // @access    Public (secrets masked unless authenticated)
 const getConfig = asyncWrapper(async (req, res, next) => {
   const config = await loadConfig();
+  const viewerConfig = maskConfigForViewer(config, req.isAuthenticated);
+  const data = isRequireLoginLocked()
+    ? { ...viewerConfig, requireLogin: resolveRequireLogin(config) }
+    : viewerConfig;
 
   res.status(200).json({
     success: true,
-    data: maskConfigForViewer(config, req.isAuthenticated),
+    data,
   });
 });
 

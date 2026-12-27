@@ -1,0 +1,233 @@
+.Viewport {
+  min-height: 100dvh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background-color: var(--color-background);
+  background-image: radial-gradient(
+    ellipse 70% 50% at 50% 0%,
+    var(--ignis-accent-soft),
+    transparent 70%
+  );
+  overflow-x: clip;
+}
+
+.Card {
+  width: 100%;
+  max-width: 420px;
+  background-color: var(--ignis-surface);
+  border: 1px solid var(--ignis-border);
+  border-radius: 16px;
+  padding: 36px 32px;
+  box-shadow: var(--ignis-shadow);
+}
+
+.Brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.LogoBadge {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  background-color: var(--ignis-accent-soft);
+  border: 1px solid var(--ignis-border);
+  color: var(--color-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.FlameIcon {
+  display: block;
+}
+
+.Title {
+  color: var(--color-primary);
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin-bottom: 6px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.Subtitle {
+  color: var(--color-primary);
+  color: color-mix(in srgb, var(--color-primary) 82%, var(--ignis-muted) 18%);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.Form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.Field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.Label {
+  color: var(--color-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.Input,
+.Select {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 1px solid var(--ignis-border);
+  border-radius: 10px;
+  background-color: var(--color-background);
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.Input::placeholder {
+  color: var(--ignis-muted);
+  opacity: 1;
+}
+
+.Input:hover:not(:disabled),
+.Select:hover:not(:disabled) {
+  border-color: var(--ignis-border-hover);
+}
+
+.Input:focus,
+.Select:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--ignis-accent-glow);
+  outline: 2px solid transparent;
+}
+
+.Input:disabled,
+.Select:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.PasswordWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.PasswordInput {
+  padding-right: 48px;
+}
+
+.VisibilityButton {
+  position: absolute;
+  right: 2px;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.VisibilityButton:hover:not(:disabled) {
+  background-color: var(--ignis-surface-2);
+  color: var(--color-accent);
+}
+
+.VisibilityButton:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.VisibilityButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.Alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background-color: var(--color-background);
+  border: 1px solid var(--ignis-fail-fg);
+  border-left-width: 3px;
+  color: var(--color-primary);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.AlertIcon {
+  flex-shrink: 0;
+  color: var(--ignis-fail-fg);
+  margin-top: 1px;
+}
+
+.SubmitButton {
+  margin-top: 4px;
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 18px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background-color: var(--color-accent);
+  color: var(--ignis-on-accent);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.06s ease, opacity 0.15s ease;
+}
+
+.SubmitButton:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.SubmitButton:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.SubmitButton:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.SubmitButton:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+@media (max-width: 420px) {
+  .Card {
+    padding: 28px 20px;
+    border-radius: 14px;
+  }
+
+  .Title {
+    font-size: 1.5rem;
+  }
+}

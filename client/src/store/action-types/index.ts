@@ -59,6 +59,7 @@ export enum ActionType {
   reorderBookmarks = 'REORDER_BOOKMARKS',
   sortBookmarks = 'SORT_BOOKMARKS',
   // AUTH
+  bootstrapSession = 'BOOTSTRAP_SESSION',
   login = 'LOGIN',
   logout = 'LOGOUT',
   autoLogin = 'AUTO_LOGIN',

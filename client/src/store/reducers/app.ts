@@ -193,6 +193,12 @@ export const appsReducer = (
       };
     }
 
+    case ActionType.logout: {
+      return {
+        ...initialState,
+      };
+    }
+
     default:
       return state;
   }

@@ -34,7 +34,10 @@ const fetchChunk = async (
   let found: Record<string, string> = {};
   let ok = false;
   try {
-    const res = await fetch(`/api/icons?names=${encodeURIComponent(names.join(','))}`);
+    const res = await fetch(
+      `/api/icons?names=${encodeURIComponent(names.join(','))}`,
+      { credentials: 'same-origin' }
+    );
     if (res.ok) {
       const body = await res.json();
       found = (body && body.data) || {};

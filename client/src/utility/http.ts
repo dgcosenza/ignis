@@ -7,6 +7,7 @@
 export interface HttpResponse<T> {
   data: T;
   status: number;
+  retryAfter?: number | null;
 }
 
 export interface HttpConfig {
@@ -40,13 +41,23 @@ const parseBody = async (res: Response): Promise<any> => {
   }
 };
 
+const parseRetryAfter = (res: Response): number | null => {
+  const raw = res.headers.get('Retry-After');
+  if (!raw) return null;
+  const seconds = Number(raw);
+  return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : null;
+};
+
 const request = async <T>(
   method: string,
   url: string,
   body?: unknown,
   config: HttpConfig = {}
 ): Promise<HttpResponse<T>> => {
-  const headers: Record<string, string> = { ...config.headers };
+  const headers: Record<string, string> = {
+    'X-Requested-With': 'ignis',
+    ...config.headers,
+  };
   let payload: BodyInit | undefined;
 
   if (body instanceof FormData) {
@@ -66,6 +77,7 @@ const request = async <T>(
       method,
       headers,
       body: payload,
+      credentials: 'same-origin',
       signal: timeoutMs > 0 ? AbortSignal.timeout(timeoutMs) : undefined,
     });
   } catch (err) {
@@ -74,7 +86,11 @@ const request = async <T>(
     }
     throw err;
   }
-  const response = { data: (await parseBody(res)) as T, status: res.status };
+  const response: HttpResponse<T> = {
+    data: (await parseBody(res)) as T,
+    status: res.status,
+    retryAfter: parseRetryAfter(res),
+  };
   if (!res.ok) throw new HttpError(response);
   return response;
 };

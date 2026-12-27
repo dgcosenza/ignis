@@ -40,8 +40,11 @@ const createIconsHandler = (loadMdi) => (req, res) => {
   if (result.status !== 200) {
     return res.status(result.status).json({ success: false, error: result.error });
   }
-  // Paths only change when @mdi/js is upgraded.
-  res.set('Cache-Control', 'public, max-age=86400');
+  // Paths only change when @mdi/js is upgraded; never cache private authenticated responses.
+  res.set(
+    'Cache-Control',
+    req.isAuthenticated ? 'no-store' : 'public, max-age=86400'
+  );
   return res.status(200).json({ success: true, data: result.data });
 };
 

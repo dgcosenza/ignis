@@ -1,8 +1,29 @@
+import { ThemeColors } from '../../interfaces';
 import { ActionType } from '../action-types';
+
+export interface SessionBootstrapPayload {
+  authenticated: boolean;
+  requireLogin: boolean;
+  requireLoginLocked: boolean;
+  usernameRequired: boolean;
+  expiresAt: number | null;
+  customTitle: string;
+  theme: {
+    name: string;
+    colors: ThemeColors;
+  };
+}
+
+export interface BootstrapSessionAction {
+  type: ActionType.bootstrapSession;
+  payload: SessionBootstrapPayload;
+}
 
 export interface LoginAction {
   type: ActionType.login;
-  payload: string;
+  payload: {
+    expiresAt: number | null;
+  };
 }
 
 export interface LogoutAction {
@@ -11,7 +32,9 @@ export interface LogoutAction {
 
 export interface AutoLoginAction {
   type: ActionType.autoLogin;
-  payload: string;
+  payload: {
+    expiresAt: number | null;
+  };
 }
 
 export interface AuthErrorAction {

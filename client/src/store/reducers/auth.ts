@@ -1,18 +1,36 @@
+import { ThemeColors } from '../../interfaces';
+import { DEFAULT_MIDNIGHT_COLORS } from '../../utility';
 import { Action } from '../actions';
 import { ActionType } from '../action-types';
 
 interface AuthState {
   isAuthenticated: boolean;
-  token: string | null;
-  // True while a stored token is being validated on page load (autoLogin).
-  // Protected routes wait for it instead of redirecting a logged-in admin.
+  expiresAt: number | null;
   checking: boolean;
+  sessionReady: boolean;
+  requireLogin: boolean;
+  requireLoginLocked: boolean;
+  usernameRequired: boolean;
+  customTitle: string;
+  sessionTheme: {
+    name: string;
+    colors: ThemeColors;
+  };
 }
 
 const initialState: AuthState = {
   isAuthenticated: false,
-  token: null,
-  checking: Boolean(localStorage.getItem('token')),
+  expiresAt: null,
+  checking: true,
+  sessionReady: false,
+  requireLogin: false,
+  requireLoginLocked: false,
+  usernameRequired: false,
+  customTitle: 'Ignis',
+  sessionTheme: {
+    name: 'ignis-midnight',
+    colors: { ...DEFAULT_MIDNIGHT_COLORS },
+  },
 };
 
 export const authReducer = (
@@ -20,18 +38,33 @@ export const authReducer = (
   action: Action
 ): AuthState => {
   switch (action.type) {
+    case ActionType.bootstrapSession:
+      return {
+        ...state,
+        isAuthenticated: action.payload.authenticated,
+        expiresAt: action.payload.expiresAt,
+        requireLogin: action.payload.requireLogin,
+        requireLoginLocked: action.payload.requireLoginLocked,
+        usernameRequired: action.payload.usernameRequired,
+        customTitle: action.payload.customTitle || 'Ignis',
+        sessionTheme: action.payload.theme,
+        checking: false,
+        sessionReady: true,
+      };
+
     case ActionType.login:
       return {
         ...state,
-        token: action.payload,
+        expiresAt: action.payload.expiresAt,
         isAuthenticated: true,
         checking: false,
+        sessionReady: true,
       };
 
     case ActionType.logout:
       return {
         ...state,
-        token: null,
+        expiresAt: null,
         isAuthenticated: false,
         checking: false,
       };
@@ -39,17 +72,35 @@ export const authReducer = (
     case ActionType.autoLogin:
       return {
         ...state,
-        token: action.payload,
+        expiresAt: action.payload.expiresAt,
         isAuthenticated: true,
         checking: false,
+        sessionReady: true,
       };
 
     case ActionType.authError:
       return {
         ...state,
-        token: null,
+        expiresAt: null,
         isAuthenticated: false,
         checking: false,
+        sessionReady: true,
+      };
+
+    case ActionType.updateConfig:
+      if (
+        !state.requireLoginLocked &&
+        typeof action.payload.requireLogin === 'boolean'
+      ) {
+        return {
+          ...state,
+          requireLogin: action.payload.requireLogin,
+          customTitle: action.payload.customTitle || state.customTitle,
+        };
+      }
+      return {
+        ...state,
+        customTitle: action.payload.customTitle || state.customTitle,
       };
 
     default:

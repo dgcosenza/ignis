@@ -2,7 +2,9 @@ import { lazy, Suspense } from 'react';
 import { NavLink, Link, Routes, Route, Navigate } from 'react-router-dom';
 
 // Redux
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
+import { bindActionCreators } from 'redux';
+import { actionCreators } from '../../store';
 import { State } from '../../store/reducers';
 
 // CSS
@@ -63,6 +65,8 @@ export const Settings = (): JSX.Element => {
   const isAuthenticated = useSelector(
     (state: State) => state.auth.isAuthenticated
   );
+  const dispatch = useDispatch();
+  const { logout } = bindActionCreators(actionCreators, dispatch);
 
   return (
     <Container>
@@ -102,6 +106,13 @@ export const Settings = (): JSX.Element => {
             <Link to="/" className={classes.GoBack}>
               Go back
             </Link>
+            <button
+              type="button"
+              className={classes.SignOutLink}
+              onClick={() => void (logout as any)()}
+            >
+              Sign out
+            </button>
           </nav>
           <div className={classes.SettingsContent}>
             <Suspense fallback={<Spinner />}>

@@ -104,15 +104,12 @@ const WeatherWidgetComponent = (): JSX.Element => {
 
     const connect = () => {
       if (unmounted || socket) return;
-      // Weather is only for logged-in users: the server sends nothing until
-      // the socket authenticates with the login token.
-      const token = localStorage.getItem('token');
-      if (!token) return;
+      // Weather is only for logged-in users: the browser automatically attaches
+      // the HttpOnly session cookie on same-origin WebSocket upgrades.
       const client = new WebSocket(socketAddress);
       socket = client;
 
       client.onopen = () => {
-        client.send(JSON.stringify({ type: 'auth', token }));
         attempts = 0;
         // Reconnected: catch up on anything pushed while disconnected.
         if (hasConnected) loadWeather();

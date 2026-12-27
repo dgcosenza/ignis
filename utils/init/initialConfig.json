@@ -48,5 +48,6 @@
   "calendarShowNext": true,
   "calendarShowUpcoming": true,
   "calendarDays": 4,
-  "calendarHideFromGuests": true
+  "calendarHideFromGuests": true,
+  "requireLogin": false
 }

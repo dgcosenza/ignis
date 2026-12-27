@@ -2,7 +2,9 @@ import { lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 
 // Redux
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
+import { bindActionCreators } from 'redux';
+import { actionCreators } from '../../../store';
 import { State } from '../../../store/reducers';
 
 // CSS
@@ -45,14 +47,47 @@ export const Header = ({ calendar }: Props): JSX.Element => {
   const isAuthenticated = useSelector(
     (state: State) => state.auth.isAuthenticated
   );
+  const dispatch = useDispatch();
+  const { logout } = bindActionCreators(actionCreators, dispatch);
 
   return (
     <header className={classes.Header}>
-      {(!hideDate || showTime) && <DateTime />}
+      <div className={classes.TopBar}>
+        <div className={classes.TopBarLeft}>
+          {(!hideDate || showTime) && <DateTime />}
+        </div>
 
-      <Link to="/settings" className={classes.SettingsLink}>
-        Go to Settings
-      </Link>
+        <div className={classes.TopBarActions}>
+          <Link to="/settings" className={classes.SettingsLink}>
+            Go to Settings
+          </Link>
+          {isAuthenticated && (
+            <button
+              type="button"
+              className={classes.SignOutButton}
+              onClick={() => void (logout as any)()}
+              aria-label="Sign out"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              <span>Sign out</span>
+            </button>
+          )}
+        </div>
+      </div>
 
       {!hideHeader && (
         <div className={classes.HeaderMain}>

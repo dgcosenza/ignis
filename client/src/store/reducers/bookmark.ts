@@ -239,6 +239,12 @@ export const bookmarksReducer = (
       };
     }
 
+    case ActionType.logout: {
+      return {
+        ...initialState,
+      };
+    }
+
     default:
       return state;
   }

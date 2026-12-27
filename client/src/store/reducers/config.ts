@@ -57,6 +57,17 @@ export const configReducer = (
         customQueries: action.payload,
       };
 
+    case ActionType.logout:
+      return {
+        ...initialState,
+        config: {
+          ...configTemplate,
+          customTitle: state.config.customTitle,
+          defaultTheme: state.config.defaultTheme,
+          requireLogin: state.config.requireLogin,
+        },
+      };
+
     default:
       return state;
   }

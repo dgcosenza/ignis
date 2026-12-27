@@ -7,7 +7,7 @@ const queriesStore = require('../../utils/queriesStore');
 const getQueries = asyncWrapper(async (req, res, next) => {
   const queries = await queriesStore.readQueries();
 
-  res.set('Cache-Control', 'no-cache');
+  res.set('Cache-Control', req.isAuthenticated ? 'no-store' : 'no-cache');
   res.status(200).json({
     success: true,
     data: queries,

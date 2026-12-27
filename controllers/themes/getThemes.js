@@ -7,7 +7,7 @@ const themesStore = require('../../utils/themesStore');
 const getThemes = asyncWrapper(async (req, res, next) => {
   const themes = await themesStore.readThemes();
 
-  res.set('Cache-Control', 'no-cache');
+  res.set('Cache-Control', req.isAuthenticated ? 'no-store' : 'no-cache');
   res.status(200).json({
     success: true,
     data: themes,

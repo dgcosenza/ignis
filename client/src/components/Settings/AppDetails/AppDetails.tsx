@@ -47,7 +47,10 @@ export const AppDetails = (): JSX.Element => {
     setChangelog('Loading');
   
     try {
-      const res = await fetch('/api/version/latest/changelog', { headers: applyAuth() });
+      const res = await fetch('/api/version/latest/changelog', {
+        credentials: 'same-origin',
+        headers: applyAuth(),
+      });
       if (!res.ok) throw new Error('bad status');
       const body = await res.json();
       const txt = String(body?.data?.changelog ?? '').trim();
@@ -105,7 +108,7 @@ export const AppDetails = (): JSX.Element => {
   };
 
   useEffect(() => {
-    fetch('/api/version')
+    fetch('/api/version', { credentials: 'same-origin' })
       .then((res) => res.json())
       .then((data) => {
         setInstalledVersion(data.version || 'Unknown');
@@ -116,7 +119,7 @@ export const AppDetails = (): JSX.Element => {
       });
   
     setChangelog('Loading');
-    fetch('/api/changelog')
+    fetch('/api/changelog', { credentials: 'same-origin' })
       .then((res) => (res.ok ? res.text() : Promise.reject(new Error('bad status'))))
       .then((txt) => {
         if (txt && txt.trim()) {
@@ -228,7 +231,10 @@ export const AppDetails = (): JSX.Element => {
 
   const handleExport = async () => {
     try {
-      const res = await fetch('/api/backup/export', { headers: applyAuth() });
+      const res = await fetch('/api/backup/export', {
+        credentials: 'same-origin',
+        headers: applyAuth(),
+      });
       if (!res.ok) throw new Error('export failed');
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
@@ -268,6 +274,7 @@ export const AppDetails = (): JSX.Element => {
     try {
       const res = await fetch('/api/backup/import', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', ...applyAuth() },
         body: JSON.stringify(envelope),
       });

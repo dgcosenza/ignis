@@ -4,7 +4,7 @@ const Logger = require('../Logger');
 const logger = new Logger();
 
 const SECRET_DIR = '/run/secrets';
-const FILE_ENV_VARS = ['PASSWORD_FILE', 'SECRET_FILE'];
+const FILE_ENV_VARS = ['PASSWORD_FILE', 'SECRET_FILE', 'USERNAME_FILE'];
 
 // Read Docker secrets: one file per secret in secretDir, named after the
 // secret, value trimmed. Subdirectories are skipped and a missing dir yields

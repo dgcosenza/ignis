@@ -4,7 +4,13 @@ const helmet = require('helmet');
 const compression = require('compression');
 const expressStaticGzip = require('express-static-gzip');
 const morgan = require('morgan');
-const { auth, requireAuth, errorHandler } = require('./middleware');
+const {
+  auth,
+  csrfProtection,
+  requireAuth,
+  requireLoginGate,
+  errorHandler,
+} = require('./middleware');
 const healthRoutes = require('./routes/health');
 const changelog = require('./routes/changelog');
 const version = require('./routes/version');
@@ -169,12 +175,20 @@ api.use(
 
 // Uploaded icons are user-supplied. Forbid MIME sniffing and sandbox them so a
 // malicious upload (e.g. an SVG/HTML file) can't execute script if navigated to
-// directly. Filenames are timestamp-prefixed on upload, so a 7-day cache is safe.
+// directly. When dashboard login is required, unauthenticated requests receive
+// 401 and authenticated responses are never stored in shared caches.
 api.use(
   '/uploads',
+  auth,
+  requireLoginGate,
   express.static(join(__dirname, 'data/uploads'), {
     setHeaders: (res) => {
-      res.setHeader('Cache-Control', 'public, max-age=604800');
+      if (res.req && res.req.requireLogin) {
+        res.setHeader('Cache-Control', 'private, no-store');
+        res.vary('Cookie');
+      } else {
+        res.setHeader('Cache-Control', 'public, max-age=604800');
+      }
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader(
         'Content-Security-Policy',
@@ -185,12 +199,17 @@ api.use(
 );
 
 // Default cache and Vary headers for API responses. Public ETag-friendly routes
-// (themes, queries, changelog, icons) override Cache-Control explicitly.
+// (themes, queries, changelog, icons) override Cache-Control only for guests.
 api.use('/api', (req, res, next) => {
   res.vary('Authorization-Flame');
+  res.vary('Authorization');
+  res.vary('Cookie');
   res.setHeader('Cache-Control', 'no-store');
   next();
 });
+api.use('/api', auth);
+api.use('/api', csrfProtection);
+api.use('/api', requireLoginGate);
 
 // Body parsers. Authenticate /api/backup/import BEFORE buffering up to 10 MB so
 // unauthenticated callers receive 401 without allocating a large body buffer.
@@ -218,7 +237,7 @@ api.use('/api/auth', require('./routes/auth'));
 api.use('/api/themes', require('./routes/themes'));
 api.use('/api/backup', require('./routes/backup'));
 api.use('/api/changelog', changelog);
-api.use('/app/changelog', changelog);
+api.use('/app/changelog', auth, requireLoginGate, changelog);
 api.use('/api/version', version);
 api.use('/api/icons', require('./routes/icons'));
 

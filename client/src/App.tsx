@@ -1,97 +1,87 @@
 import { useEffect, lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
 
 // Redux
 import { useDispatch, useSelector } from 'react-redux';
 import { bindActionCreators } from 'redux';
-import { autoLogin, getConfig } from './store/action-creators';
-import { actionCreators, store } from './store';
+import { bootstrapSession } from './store/action-creators/auth';
+import { setTheme } from './store/action-creators/theme';
+import { logout } from './store/action-creators/auth';
+import { createNotification } from './store/action-creators/notification';
+import { store } from './store/store';
 import { State } from './store/reducers';
 
 // Utils
-import { checkVersion, decodeToken, parsePABToTheme } from './utility';
+import { parsePABToTheme } from './utility/parseTheme';
 
-// Routes: Home is the landing page so it stays eager; the heavier admin
-// routes are code-split so the homepage doesn't pay for them on first load.
-import { Home } from './components/Home/Home';
-import { NotificationCenter } from './components/NotificationCenter/NotificationCenter';
+// LoginView stays eager and minimal so login-gated first loads never download
+// or evaluate react-router, dashboard grids, or icon bundles.
+import { LoginView } from './components/Auth/LoginView';
 import { Spinner } from './components/UI/Spinner/Spinner';
 
-const Apps = lazy(() =>
-  import('./components/Apps/Apps').then((m) => ({ default: m.Apps }))
-);
-const Settings = lazy(() =>
-  import('./components/Settings/Settings').then((m) => ({ default: m.Settings }))
-);
-const Bookmarks = lazy(() =>
-  import('./components/Bookmarks/Bookmarks').then((m) => ({ default: m.Bookmarks }))
+const DashboardRouter = lazy(() =>
+  import('./DashboardRouter').then((m) => ({ default: m.DashboardRouter }))
 );
 
-// routing
-import { ProtectedRoute } from './components/Routing/ProtectedRoute';
-
-// Get config
-store.dispatch<any>(getConfig());
-
-// Validate token
-if (localStorage.token) {
-  store.dispatch<any>(autoLogin());
-}
+// Bootstrap session via GET /api/auth/session (always HTTP 200) before loading
+// protected dashboard data so login-gated deployments never fire 401 requests.
+store.dispatch<any>(bootstrapSession());
 
 export const App = (): JSX.Element => {
   const { config, loading } = useSelector((state: State) => state.config);
+  const {
+    isAuthenticated,
+    expiresAt,
+    sessionReady,
+    requireLogin,
+    sessionTheme,
+    customTitle,
+  } = useSelector((state: State) => state.auth);
+
   const dispatch = useDispatch();
-  const { fetchQueries, setTheme, logout, createNotification } =
-    bindActionCreators(actionCreators, dispatch);
+  const actions = bindActionCreators(
+    { setTheme, logout, createNotification },
+    dispatch
+  );
 
   useEffect(() => {
-    const id = window.setInterval(() => {
-      const token = localStorage.getItem('token');
-      if (!token) return;
-  
-      try {
-        const { exp } = decodeToken(token) as { exp?: number };
-        if (exp && Date.now() > exp * 1000) {
-          // clear token+logout
-          localStorage.removeItem('token');
-          localStorage.removeItem('refreshToken');
-
-          logout();
-          createNotification({
-            title: 'Info',
-            message: 'Session expired. You have been logged out',
-          });
-  
-          window.clearInterval(id);
-        }
-      } catch {
-        localStorage.removeItem('token');
-        logout();
-        window.clearInterval(id);
-      }
-    }, 30000);
-  
-    if (localStorage.theme) setTheme(parsePABToTheme(localStorage.theme), false);
-    fetchQueries();
-  
-    return () => window.clearInterval(id);
+    if (localStorage.theme) {
+      actions.setTheme(parsePABToTheme(localStorage.theme), false);
+    }
   }, []);
 
+  // Automatically log out when the active session expires.
   useEffect(() => {
-    if (config.automaticUpdates && (config.showPopups ?? true)) {
-      const useDefaults = config.useDefaults ?? true;
-      const defaultUpdateUrl = undefined;
-      const urlToUse = useDefaults ? defaultUpdateUrl : (config.updateUrl || undefined);
-      void checkVersion(false, urlToUse, true); // settings => about => version => popups enabled
-    }
-  }, [config.automaticUpdates, config.showPopups, config.useDefaults, config.updateUrl]);
-  
-  // If there is no user theme, set the default one
+    if (!isAuthenticated || !expiresAt) return;
+
+    const id = window.setInterval(() => {
+      if (Date.now() > expiresAt * 1000) {
+        window.clearInterval(id);
+        void (actions.logout as any)();
+        actions.createNotification({
+          title: 'Info',
+          message: 'Session expired. You have been logged out.',
+        });
+      }
+    }, 30000);
+
+    return () => window.clearInterval(id);
+  }, [isAuthenticated, expiresAt]);
+
+  // Apply configured server theme if the user has no personal theme override.
   useEffect(() => {
-    if (!loading && !localStorage.theme) {
-      setTheme(parsePABToTheme(config.defaultTheme), false);
+    if (localStorage.theme) return;
+    if (!loading) {
+      actions.setTheme(parsePABToTheme(config.defaultTheme), false);
+    } else if (sessionReady && sessionTheme?.colors) {
+      actions.setTheme(sessionTheme.colors, false);
     }
-  }, [loading, config.defaultTheme]);
+  }, [loading, config.defaultTheme, sessionReady, sessionTheme]);
+
+  useEffect(() => {
+    if (sessionReady && customTitle) {
+      document.title = customTitle;
+    }
+  }, [sessionReady, customTitle]);
 
   // Push the configured dashboard width to the --dashboard-width CSS variable
   // (read by Layout's .Container). Clamp to 30-100 so a transient empty/invalid
@@ -117,41 +107,41 @@ export const App = (): JSX.Element => {
     setCols('--bm-cols', Number(config.bookmarksColumns));
   }, [config.appsColumns, config.bookmarksColumns]);
 
-  return (
-    <>
-      <BrowserRouter>
-        <Suspense fallback={<Spinner />}>
-          <Routes>
-            {/* Public route */}
-            <Route path="/" element={<Home />} />
+  if (!sessionReady) {
+    return (
+      <main
+        style={{
+          minHeight: '100dvh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Spinner />
+      </main>
+    );
+  }
 
-            {/* Protected Routes */}
-            <Route
-              path="/applications"
-              element={
-                <ProtectedRoute>
-                  <Apps searching={false} />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/bookmarks"
-              element={
-                <ProtectedRoute>
-                  <Bookmarks searching={false} />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/settings/*"
-              element={
-                  <Settings />
-              }
-            />
-          </Routes>
-        </Suspense>
-      </BrowserRouter>
-      <NotificationCenter />
-    </>
+  if (requireLogin && !isAuthenticated) {
+    return <LoginView />;
+  }
+
+  return (
+    <Suspense
+      fallback={
+        <main
+          style={{
+            minHeight: '100dvh',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Spinner />
+        </main>
+      }
+    >
+      <DashboardRouter />
+    </Suspense>
   );
 };

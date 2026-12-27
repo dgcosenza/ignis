@@ -37,6 +37,7 @@ export interface GeneralForm {
   useOrdering: string;
   appsSameTab: boolean;
   bookmarksSameTab: boolean;
+  requireLogin: boolean;
 }
 
 export interface UISettingsForm {

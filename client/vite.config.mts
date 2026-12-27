@@ -60,7 +60,12 @@ export default defineConfig({
             {
               name: 'vendor-react',
               priority: 30,
-              test: inPkgs(['react', 'react-dom', 'scheduler', 'react-router', 'react-router-dom']),
+              test: inPkgs(['react', 'react-dom', 'scheduler']),
+            },
+            {
+              name: 'vendor-router',
+              priority: 25,
+              test: inPkgs(['react-router', 'react-router-dom']),
             },
             {
               name: 'vendor-redux',

@@ -47,6 +47,7 @@ export const generalSettingsTemplate: GeneralForm = {
   useOrdering: 'orderId',
   appsSameTab: false,
   bookmarksSameTab: false,
+  requireLogin: false,
 };
 
 export const dockerSettingsTemplate: DockerSettingsForm = {

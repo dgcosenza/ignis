@@ -42,7 +42,7 @@ type AppInfo = {
 
 async function getLocalAppInfo(): Promise<AppInfo> {
   try {
-    const res = await fetch('/api/version');
+    const res = await fetch('/api/version', { credentials: 'same-origin' });
     return await res.json();
   } catch {
     return {};
@@ -54,7 +54,10 @@ type LatestInfo = { remoteVersion: string; remoteUrl: string; isDefault: boolean
 // The remote lookup happens on the server (GET /api/version/latest, cached) so the
 // browser never contacts the remote host directly.
 async function getLatestInfo(isForced: boolean): Promise<LatestInfo> {
-  const res = await fetch(`/api/version/latest${isForced ? '?force=1' : ''}`, { headers: applyAuth() });
+  const res = await fetch(`/api/version/latest${isForced ? '?force=1' : ''}`, {
+    credentials: 'same-origin',
+    headers: applyAuth(),
+  });
   if (!res.ok) throw new Error('Update check failed');
   const body = await res.json();
   const d = body?.data;

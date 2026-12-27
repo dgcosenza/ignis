@@ -16,7 +16,7 @@ router.get('/', async (req, res) => {
       const changelogPath = path.join(__dirname, '../CHANGELOG.md');
       cachedChangelog = await readFile(changelogPath, 'utf8');
     }
-    res.set('Cache-Control', 'no-cache');
+    res.set('Cache-Control', req.isAuthenticated ? 'no-store' : 'no-cache');
     res.type('text/plain').send(cachedChangelog);
   } catch (error) {
     logger.log(`Error reading changelog: ${error && error.message}`, 'ERROR');

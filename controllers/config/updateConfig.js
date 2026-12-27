@@ -4,6 +4,10 @@ const ErrorResponse = require('../../utils/ErrorResponse');
 const { isAllowedOrdering } = require('../../utils/ordering');
 const { isDangerousUrl } = require('../../utils/urlSafety');
 const { isValidDefaultTheme } = require('../../utils/themesStore');
+const {
+  isRequireLoginLocked,
+  resolveRequireLogin,
+} = require('../../utils/authConfig');
 const { chmod, writeFile } = require('fs/promises');
 
 const INTERNAL_CONFIG_KEYS = new Set(['appliedConfigMigrations']);
@@ -70,6 +74,14 @@ const updateConfig = asyncWrapper(async (req, res, next) => {
     updates.defaultTheme = updates.defaultTheme.trim();
   }
 
+  if ('requireLogin' in updates) {
+    if (isRequireLoginLocked()) {
+      delete updates.requireLogin;
+    } else if (typeof updates.requireLogin !== 'boolean') {
+      return next(new ErrorResponse('Invalid requireLogin value', 400));
+    }
+  }
+
   for (const [key, bounds] of Object.entries(NUMERIC_BOUNDS)) {
     if (key in updates) {
       const parsed = parseBoundedNumber(updates[key], bounds);
@@ -102,9 +114,13 @@ const updateConfig = asyncWrapper(async (req, res, next) => {
   // Weather is not fetched here: Weather settings calls GET /api/weather/update
   // after saving, which fetches once and pushes the result to open dashboards.
 
+  const responseData = isRequireLoginLocked()
+    ? { ...newConfig, requireLogin: resolveRequireLogin(newConfig) }
+    : newConfig;
+
   res.status(200).send({
     success: true,
-    data: newConfig,
+    data: responseData,
   });
 });
 

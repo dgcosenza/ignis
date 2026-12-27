@@ -53,4 +53,5 @@ export const configTemplate: Config = {
   calendarShowUpcoming: true,
   calendarDays: 4,
   calendarHideFromGuests: true,
+  requireLogin: false,
 };

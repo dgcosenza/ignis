@@ -2,7 +2,8 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { store } from './store/store';
-import { applyTheme, DEFAULT_MIDNIGHT_COLORS, parsePABToTheme } from './utility';
+import { applyTheme, DEFAULT_MIDNIGHT_COLORS } from './utility/themeTokens';
+import { parsePABToTheme } from './utility/parseTheme';
 
 // CSS
 import './index.css';

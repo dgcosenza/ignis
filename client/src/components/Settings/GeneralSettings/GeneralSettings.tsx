@@ -26,6 +26,12 @@ export const GeneralSettings = (): JSX.Element => {
   const loading = useSelector((state: State) => state.config.loading);
   const customQueries = useSelector((state: State) => state.config.customQueries);
   const config = useSelector((state: State) => state.config.config);
+  const requireLoginLocked = useSelector(
+    (state: State) => state.auth.requireLoginLocked
+  );
+  const effectiveRequireLogin = useSelector(
+    (state: State) => state.auth.requireLogin
+  );
   const categories = useSelector((state: State) => state.bookmarks.categories);
 
   const dispatch = useDispatch();
@@ -99,6 +105,35 @@ export const GeneralSettings = (): JSX.Element => {
             <option value="name">Alphabetical order</option>
             <option value="orderId">Custom order</option>
           </select>
+        </InputGroup>
+
+        {/* === SECURITY OPTIONS === */}
+        <SettingsHeadline text="Security" />
+        <InputGroup>
+          <label htmlFor="requireLogin">
+            Require login to view dashboard
+          </label>
+          <select
+            id="requireLogin"
+            name="requireLogin"
+            disabled={requireLoginLocked}
+            value={
+              (requireLoginLocked
+                ? effectiveRequireLogin
+                : formData.requireLogin)
+                ? 1
+                : 0
+            }
+            onChange={(e) => inputChangeHandler(e, { isBool: true })}
+          >
+            <option value={1}>True</option>
+            <option value={0}>False</option>
+          </select>
+          <span>
+            {requireLoginLocked
+              ? 'Enforced by the REQUIRE_LOGIN environment variable. Update your deployment configuration to change this setting.'
+              : 'When enabled, visitors must sign in before viewing apps, bookmarks, categories, or settings.'}
+          </span>
         </InputGroup>
 
         {/* === APPS OPTIONS === */}

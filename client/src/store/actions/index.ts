@@ -62,6 +62,7 @@ import {
 import {
   AuthErrorAction,
   AutoLoginAction,
+  BootstrapSessionAction,
   LoginAction,
   LogoutAction,
 } from './auth';
@@ -119,6 +120,7 @@ export type Action =
   | ReorderBookmarksAction
   | SortBookmarksAction
   // Auth
+  | BootstrapSessionAction
   | LoginAction
   | LogoutAction
   | AutoLoginAction

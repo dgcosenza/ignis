@@ -18,6 +18,7 @@
   - Reads both legacy `data/.secret` and `data/secret.key` (creating `data/.secret` with mode `0600` on fresh installs).
   - Supports `PASSWORD`, `PASSWORD_FILE`, `SECRET`, `SECRET_FILE`, and `/run/secrets/*` Docker secrets before startup validation.
   - Accepts existing Flame JSON backups (`flameBackup: true`) and Docker/Kubernetes `flame.*` auto-discovery labels.
+- **Optional Dashboard Login (`REQUIRE_LOGIN`):** Protect the entire dashboard, private APIs, uploaded icons, and live weather WebSocket behind a hardened login gate with `HttpOnly` `SameSite=Lax` cookies (`__Host-ignis_session` over HTTPS), server-side `jti` token revocation on logout, CSRF protection, constant-time password and optional username verification, and brute-force rate limiting.
 - **Security-First Engineering:**
   - Strict field allowlists on application, category, and bookmark controllers to prevent mass assignment.
   - Native wall-clock-aligned timers replacing `node-schedule` (zero vulnerable transitive cron dependencies).
@@ -75,6 +76,23 @@ Provide the password using any of the following methods (highest precedence firs
 2. Docker secret mounted at `/run/secrets/password`
 3. `PASSWORD` environment variable
 
+Optionally require a username alongside the password using `USERNAME`, `USERNAME_FILE`, or `/run/secrets/username`. Both password and username checks use constant-time SHA-256 digest comparisons.
+
+### Full Dashboard Login (`REQUIRE_LOGIN`)
+
+By default, visitors can view public pinned items without signing in (100% backwards-compatible with existing Flame and Ignis setups). To require authentication before viewing any dashboard content:
+
+- Set `REQUIRE_LOGIN=true` (or `1`) in your environment to enforce login server-side and lock the setting, or
+- Enable **Require login to view dashboard** under **Settings -> General -> Security** when `REQUIRE_LOGIN` is unset.
+
+When dashboard login is enabled:
+
+- All private APIs (`/api/apps`, `/api/app-categories`, `/api/categories`, `/api/bookmarks`, `/api/config`, `/api/weather`, `/api/pihole`, `/api/calendar`, `/api/queries`, `/api/themes`, `/api/backup`, `/api/icons`, `/api/version`, `/api/changelog`), `/uploads/*`, and WebSocket upgrades (`/socket`) fail closed with `401 Unauthorized` unless authenticated.
+- `GET /health` remains unauthenticated so container healthchecks continue reporting `healthy`, and `GET /api/auth/session` returns HTTP `200` with non-sensitive display metadata (`authenticated`, `requireLogin`, `usernameRequired`, `customTitle`, `theme`).
+- Browser sessions use `HttpOnly; SameSite=Lax; Path=/` cookies (`__Host-ignis_session` with `Secure` over HTTPS / `X-Forwarded-Proto: https`, and `ignis_session` on plain HTTP localhost/dev) instead of `localStorage`. `Authorization: Bearer <token>` and `Authorization-Flame: Bearer <token>` remain supported for API and CLI clients.
+- `POST /api/auth/logout` clears the session cookie and revokes the token `jti` server-side so replayed cookies or tokens return `401`.
+- Login endpoints (`POST /api/auth/login` and `POST /api/auth`) enforce brute-force rate limiting (5 failed attempts per client IP per 15 minutes, returning `429` with `Retry-After`), and cookie-authenticated mutations enforce same-origin CSRF validation (`Origin`/`Referer` host match or `X-Requested-With: ignis`).
+
 JWT signing keys are loaded from `SECRET_FILE`, `/run/secrets/secret`, `SECRET` (when not `CHANGE_ME`), or persisted automatically in `data/.secret` (`0600`). Existing Flame-Revamped `data/secret.key` files are automatically detected and preserved.
 
 ---
@@ -87,9 +105,12 @@ JWT signing keys are loaded from `SECRET_FILE`, `/run/secrets/secret`, `SECRET` 
 | `NODE_ENV` | `production` | Runtime environment (`production` or `development`) |
 | `PASSWORD` | *(required)* | Admin password (or supply via `PASSWORD_FILE` / `/run/secrets/password`) |
 | `PASSWORD_FILE` | *(unset)* | Path to a file containing the admin password |
+| `USERNAME` | *(unset)* | Optional admin username; when set, login requires matching username + password |
+| `USERNAME_FILE` | *(unset)* | Path to a file containing the optional admin username |
+| `REQUIRE_LOGIN` | *(unset)* | Set to `true`/`1` to require login for the entire dashboard (locks Settings toggle), `false`/`0` to disable, or leave unset to control via `config.json` (defaults to `false`) |
 | `SECRET` | *(auto-generated)* | JWT signing secret (auto-persisted in `data/.secret` if unset or `CHANGE_ME`) |
 | `SECRET_FILE` | *(unset)* | Path to a file containing the JWT signing secret |
-| `TRUST_PROXY` | `false` | Reverse-proxy hop count (e.g., `1` behind Nginx/Traefik) for accurate rate limiting and access logs |
+| `TRUST_PROXY` | `false` | Reverse-proxy hop count (e.g., `1` behind Nginx/Traefik) for accurate rate limiting, HTTPS cookie detection, and access logs |
 | `CSP` | *(enabled)* | Set to `off` only if custom CSS requires disabling the default Content-Security-Policy |
 
 ---

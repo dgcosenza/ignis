@@ -1,3 +1,18 @@
+## [1.1.0] - 2026-12-27
+
+**Dashboard Login & Session Hardening**
+- **Optional Full Dashboard Login (`REQUIRE_LOGIN`):** Add backwards-compatible dashboard authentication controlled via the `REQUIRE_LOGIN` environment variable (`true`/`1` or `false`/`0`, locking the setting when explicitly set) or the **Require login to view dashboard** toggle under **Settings -> General -> Security** (defaults to `false` so existing installs are never locked out).
+- **Optional Username Support (`USERNAME` / `USERNAME_FILE`):** Support single-password login by default as well as optional username + password authentication loaded from `USERNAME`, `USERNAME_FILE`, or `/run/secrets/username`, verified with constant-time SHA-256 comparisons and bound into JWT credential fingerprints.
+- **Fail-Closed API, Uploads & WebSocket Gate:** When login is required, return `401 Unauthorized` on unauthenticated calls to all private APIs, `/uploads/*`, and `/socket` WebSocket upgrades while keeping `/health` unauthenticated for Docker healthchecks and serving `GET /api/auth/session` as HTTP `200` with non-sensitive display metadata only (`authenticated`, `requireLogin`, `usernameRequired`, `customTitle`, `theme`).
+- **Hardened `HttpOnly` Cookie Sessions & Server-Side Revocation:** Issue HS256 JWTs with unique `jti` identifiers in `HttpOnly; SameSite=Lax; Path=/` cookies (`__Host-ignis_session; Secure` on HTTPS / `X-Forwarded-Proto: https`, `ignis_session` on plain HTTP), remove browser `localStorage` token storage, keep `Authorization: Bearer` and `Authorization-Flame: Bearer` backwards-compatible for CLI/API callers, and add `POST /api/auth/logout` with bounded server-side `jti` revocation and active WebSocket disconnection so replayed sessions fail with `401`.
+- **Brute-Force Rate Limiting & CSRF Protection:** Enforce 5 failed login attempts per client IP per 15-minute window across `POST /api/auth/login` and `POST /api/auth` (returning `429` with `Retry-After`, honoring `TRUST_PROXY`), validate `Origin`/`Referer` host match or `X-Requested-With: ignis` on cookie-authenticated mutations (returning `403` on cross-origin attempts), and set `Cache-Control: no-store` on auth endpoints and authenticated private API responses.
+
+**UI & Performance**
+- **Theme-Adaptive Login View & Sign-Out Controls:** Add a centered, WCAG AAA-contrast Login view styled dynamically with Ignis theme variables (Midnight Collection and all built-in/custom themes), inline Ignis flame SVG emblem, password visibility toggle, session duration selector (`1 day`, `7 days`, `14 days`, `30 days`), accessible `role="alert"` error banners, and **Sign out** buttons in both the dashboard header and Settings sidebar.
+- **Code-Split Dashboard Router:** Defer loading `react-router-dom` and dashboard views until authenticated or open-mode rendering, achieving Lighthouse `100 / 100 / 100 / 100` on both Desktop and Mobile with zero console errors, zero failed requests, and zero horizontal overflow.
+
+---
+
 ## [1.0.4] - 2026-12-26
 
 **Themes & UI**
