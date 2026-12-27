@@ -26,12 +26,14 @@ const signToken = require('../utils/signToken');
 const verifyToken = require('../utils/verifyToken');
 const fingerprint = require('../utils/passwordFingerprint');
 const loadConfig = require('../utils/loadConfig');
+const initConfig = require('../utils/init/initConfig');
 const initDockerSecrets = require('../utils/init/initDockerSecrets');
 const updateConfig = require('../controllers/config/updateConfig');
 
 let server;
 let base;
 let uploadTestFile;
+let createdDataConfig = false;
 
 const getSetCookies = (res) => {
   if (typeof res.headers.getSetCookie === 'function') {
@@ -50,8 +52,14 @@ const extractCookiePair = (setCookieHeaders, name) => {
 };
 
 before(async () => {
-  const uploadsDir = path.join(__dirname, '..', 'data', 'uploads');
+  const dataDir = path.join(__dirname, '..', 'data');
+  const uploadsDir = path.join(dataDir, 'uploads');
+  const configFile = path.join(dataDir, 'config.json');
   fs.mkdirSync(uploadsDir, { recursive: true });
+  if (!fs.existsSync(configFile)) {
+    await initConfig();
+    createdDataConfig = true;
+  }
   uploadTestFile = path.join(uploadsDir, 'login-gate-test.txt');
   fs.writeFileSync(uploadTestFile, 'private-upload-content');
 
@@ -68,6 +76,12 @@ after(async () => {
   authRoutes.resetRateLimiters();
   if (uploadTestFile && fs.existsSync(uploadTestFile)) {
     fs.rmSync(uploadTestFile, { force: true });
+  }
+  if (createdDataConfig) {
+    const configFile = path.join(__dirname, '..', 'data', 'config.json');
+    if (fs.existsSync(configFile)) {
+      fs.rmSync(configFile, { force: true });
+    }
   }
   await api.closeAccessLog();
   await new Promise((resolve) => server.close(resolve));
