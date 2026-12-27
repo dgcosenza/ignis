@@ -8,7 +8,10 @@ const {
 } = require('./utils/authConfig');
 const { getSessionCookieToken } = require('./utils/sessionCookie');
 const { extractBearerToken } = require('./middleware/auth');
-const { isSameOriginHeader } = require('./middleware/csrfProtection');
+const {
+  isSameOriginHeader,
+  isTrustedSecFetchSite,
+} = require('./middleware/csrfProtection');
 const logger = new Logger();
 
 // Close codes in the private 4000-4999 range. The client stops reconnecting
@@ -58,14 +61,22 @@ const hasTrustedProxyEnv = () => {
 };
 
 const isAllowedUpgradeOrigin = (req) => {
-  const origin = req && req.headers && req.headers.origin;
+  const headers = (req && req.headers) || {};
+  if (
+    headers['sec-fetch-site'] !== undefined &&
+    !isTrustedSecFetchSite(headers['sec-fetch-site'])
+  ) {
+    return false;
+  }
+
+  const origin = headers.origin;
   if (origin === undefined) return true;
 
   const hosts = new Set();
-  const host = normalizeHost(req.headers.host);
+  const host = normalizeHost(headers.host);
   if (host) hosts.add(host);
   if (hasTrustedProxyEnv()) {
-    const fwdHost = normalizeHost(req.headers['x-forwarded-host']);
+    const fwdHost = normalizeHost(headers['x-forwarded-host']);
     if (fwdHost) hosts.add(fwdHost);
   }
   return isSameOriginHeader(origin, hosts);

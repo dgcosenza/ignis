@@ -19,7 +19,7 @@
   - Reads both legacy `data/.secret` and `data/secret.key` (creating `data/.secret` with mode `0600` on fresh installs).
   - Supports `PASSWORD`, `PASSWORD_FILE`, `SECRET`, `SECRET_FILE`, and `/run/secrets/*` Docker secrets before startup validation.
   - Accepts existing Flame JSON backups (`flameBackup: true`) and Docker/Kubernetes `flame.*` auto-discovery labels.
-- **Optional Dashboard Login (`REQUIRE_LOGIN`):** Protect the entire dashboard, private APIs, uploaded icons, and live weather WebSocket behind a hardened login gate with `HttpOnly` `SameSite=Lax` cookies (`__Host-ignis_session` over HTTPS), server-side `jti` token revocation on logout, CSRF protection, constant-time password and optional username verification, and brute-force rate limiting.
+- **Optional Dashboard Login (`REQUIRE_LOGIN`):** Protect the entire dashboard, private APIs, uploaded icons, and live weather WebSocket behind a hardened login gate powered by native OpenSSL RFC 9106 Argon2id (`PASSWORD_HASH_FILE` / `PASSWORD_HASH` with zero plaintext password in container env), OOM-safe Argon2id concurrency semaphore (`ARGON2_MAX_CONCURRENCY`), constant-time anti-timing oracle verification, `HttpOnly` `SameSite=Lax` cookies (`__Host-ignis_session` over HTTPS), restart-persistent SQLite WAL `jti` revocation and IPv4 + IPv6 `/64` rate limiting, and strict `Sec-Fetch-Site` + `Origin`/`Referer` CSRF protection.
 - **Security-First Engineering:**
   - Strict field allowlists on application, category, and bookmark controllers to prevent mass assignment.
   - Native wall-clock-aligned timers replacing `node-schedule` (zero vulnerable transitive cron dependencies).
@@ -41,7 +41,13 @@ docker run -d \
   dgcosenza/ignis:latest
 ```
 
-Using Docker Compose with `PASSWORD_FILE` (recommended):
+Using Docker Compose with zero-plaintext `PASSWORD_HASH_FILE` (recommended):
+
+```bash
+# Generate an RFC 9106 Argon2id PHC hash without echoing or passing password on CLI args:
+docker run --rm -i dgcosenza/ignis:latest node /app/utils/hashPassword.js > ./secrets/password_hash
+chmod 600 ./secrets/password_hash
+```
 
 ```yaml
 services:
@@ -52,32 +58,37 @@ services:
     security_opt:
       - no-new-privileges:true
     environment:
-      - PASSWORD_FILE=/run/secrets/password
+      - PASSWORD_HASH_FILE=/run/secrets/password_hash
+      - REQUIRE_LOGIN=true
     secrets:
-      - password
+      - password_hash
     volumes:
       - ./data:/app/data
     ports:
       - "5005:5005"
 
 secrets:
-  password:
-    file: ./secrets/password
+  password_hash:
+    file: ./secrets/password_hash
 ```
 
 ---
 
 ## Authentication
 
-Ignis requires a non-empty password on startup to protect administrative routes (`/api/apps`, `/api/app-categories`, `/api/bookmarks`, `/api/categories`, `/api/config`, `/api/backup`).
+Ignis requires admin authentication credentials on startup to protect administrative routes (`/api/apps`, `/api/app-categories`, `/api/bookmarks`, `/api/categories`, `/api/config`, `/api/backup`).
 
-Provide the password using any of the following methods (highest precedence first):
+Authentication runs exclusively on **Node.js native OpenSSL RFC 9106 Argon2id** (`crypto.argon2('argon2id', ...)`, defaults: `m=65536` KiB / 64 MiB, `t=4` passes, `p=1`, 16-byte CSPRNG salt, 32-byte tag) with **zero external npm dependencies**:
 
-1. `PASSWORD_FILE=/path/to/secret` (e.g., `/run/secrets/password`)
-2. Docker secret mounted at `/run/secrets/password`
-3. `PASSWORD` environment variable
+1. `PASSWORD_HASH_FILE=/path/to/hash` (e.g., `/run/secrets/password_hash`) - **recommended**, zero plaintext password in container env or disk
+2. Docker secret mounted at `/run/secrets/password_hash`
+3. `PASSWORD_HASH` environment variable (PHC `$argon2id$v=19$m=...,t=...,p=...$...$...` string)
+4. Legacy fallback: `PASSWORD_FILE`, `/run/secrets/password`, or `PASSWORD` (hashed once into memory with Argon2id + CSPRNG salt at startup and immediately cleared from `process.env`)
 
-Optionally require a username alongside the password using `USERNAME`, `USERNAME_FILE`, or `/run/secrets/username`. Both password and username checks use constant-time SHA-256 digest comparisons.
+Generate a PHC Argon2id hash locally or in a container using `node utils/hashPassword.js` (reads safely from TTY with hidden input or piped stdin).
+
+- **Anti-DoS Concurrency Semaphore:** Concurrent Argon2id verifications are bounded by `ARGON2_MAX_CONCURRENCY` (default `2`, clamped `1..8`, keeping peak memory bounded to `128 MiB` in a `256 MiB` container) with a 16-slot waiter queue returning `503 Service Unavailable` + `Retry-After: 2` under saturation.
+- **Anti-Timing Oracle:** Optional username checks (`USERNAME`, `USERNAME_FILE`, or `/run/secrets/username`) use constant-time SHA-256 comparison, and failed usernames, empty passwords, or passwords exceeding 256 bytes always execute a full dummy Argon2id verification (`m=65536,t=4,p=1`) to eliminate username enumeration by response latency.
 
 ### Full Dashboard Login (`REQUIRE_LOGIN`)
 
@@ -91,10 +102,11 @@ When dashboard login is enabled:
 - All private APIs (`/api/apps`, `/api/apps/status`, `/api/app-categories`, `/api/categories`, `/api/bookmarks`, `/api/config`, `/api/weather`, `/api/pihole`, `/api/calendar`, `/api/queries`, `/api/themes`, `/api/backup`, `/api/icons`, `/api/version`, `/api/changelog`), `/uploads/*`, and WebSocket upgrades (`/socket`) fail closed with `401 Unauthorized` unless authenticated.
 - `GET /health` remains unauthenticated so container healthchecks continue reporting `healthy`, and `GET /api/auth/session` returns HTTP `200` with non-sensitive display metadata (`authenticated`, `requireLogin`, `usernameRequired`, `customTitle`, `theme`).
 - Browser sessions use `HttpOnly; SameSite=Lax; Path=/` cookies (`__Host-ignis_session` with `Secure` over HTTPS / `X-Forwarded-Proto: https`, and `ignis_session` on plain HTTP localhost/dev) instead of `localStorage`. `Authorization: Bearer <token>` and `Authorization-Flame: Bearer <token>` remain supported for API and CLI clients.
-- `POST /api/auth/logout` clears the session cookie and revokes the token `jti` server-side so replayed cookies or tokens return `401`.
-- Login endpoints (`POST /api/auth/login` and `POST /api/auth`) enforce brute-force rate limiting (5 failed attempts per client IP per 15 minutes, returning `429` with `Retry-After`), and cookie-authenticated mutations enforce same-origin CSRF validation (`Origin`/`Referer` host match or `X-Requested-With: ignis`).
+- `POST /api/auth/logout` clears the session cookie and persists the revoked token `jti` into SQLite WAL (`auth_revoked_sessions`, auto-pruning expired entries) so replayed cookies or tokens return `401` even across container restarts.
+- Login endpoints (`POST /api/auth/login` and `POST /api/auth`) enforce persistent SQLite WAL brute-force rate limiting (5 failed attempts per IPv4 address or IPv6 `/64` prefix per 15 minutes, surviving container restarts, returning `429` with `Retry-After`, strictly honoring `TRUST_PROXY`).
+- Strict Fetch Metadata + Origin CSRF protection rejects `Sec-Fetch-Site: cross-site`/`same-site` and untrusted `Origin`/`Referer` headers with `403` on `/api/auth/login`, `/api/auth/logout`, WebSocket upgrades, and all cookie-authenticated mutations while preserving `Authorization: Bearer` API clients.
 
-JWT signing keys are loaded from `SECRET_FILE`, `/run/secrets/secret`, `SECRET` (when not `CHANGE_ME`), or persisted automatically in `data/.secret` (`0600`). Existing Flame-Revamped `data/secret.key` files are automatically detected and preserved.
+JWT signing keys are loaded from `SESSION_SECRET_FILE`, `/run/secrets/session_secret`, `SESSION_SECRET`, `SECRET_FILE`, `/run/secrets/secret`, `SECRET` (when not `CHANGE_ME`), or persisted automatically in `data/.secret` (`0600`). Existing Flame-Revamped `data/secret.key` files are automatically detected and preserved.
 
 ---
 
@@ -104,15 +116,20 @@ JWT signing keys are loaded from `SECRET_FILE`, `/run/secrets/secret`, `SECRET` 
 | --- | --- | --- |
 | `PORT` | `5005` | HTTP listening port |
 | `NODE_ENV` | `production` | Runtime environment (`production` or `development`) |
-| `PASSWORD` | *(required)* | Admin password (or supply via `PASSWORD_FILE` / `/run/secrets/password`) |
-| `PASSWORD_FILE` | *(unset)* | Path to a file containing the admin password |
+| `PASSWORD_HASH_FILE` | *(recommended)* | Path to a file containing an RFC 9106 Argon2id PHC hash (takes precedence over `PASSWORD` / `PASSWORD_FILE`) |
+| `PASSWORD_HASH` | *(unset)* | RFC 9106 Argon2id PHC hash (`$argon2id$v=19$m=...,t=...,p=...$...$...`); takes precedence over `PASSWORD` / `PASSWORD_FILE` |
+| `PASSWORD` | *(legacy)* | Legacy plaintext admin password (hashed once with Argon2id on startup and cleared from `process.env`) |
+| `PASSWORD_FILE` | *(legacy)* | Path to a file containing the legacy plaintext admin password |
+| `ARGON2_MAX_CONCURRENCY` | `2` | Max concurrent Argon2id verifications (clamped `1..8`; prevents OOM under brute-force floods) |
 | `USERNAME` | *(unset)* | Optional admin username; when set, login requires matching username + password |
 | `USERNAME_FILE` | *(unset)* | Path to a file containing the optional admin username |
 | `REQUIRE_LOGIN` | *(unset)* | Set to `true`/`1` to require login for the entire dashboard (locks Settings toggle), `false`/`0` to disable, or leave unset to control via `config.json` (defaults to `false`) |
 | `SHOW_APP_STATUS` | *(unset)* | Set to `true`/`1` or `false`/`0` to enforce live status + ping latency display on application tiles (locks Settings toggle), or leave unset to control via **Settings -> General -> Apps** (defaults to `true`) |
 | `STATUS_CHECK_INTERVAL_SEC` | *(unset)* | Override server-side HTTP status check interval in seconds (clamped `15` to `3600`, locks Settings input), or leave unset to control via `config.json` (defaults to `60`) |
-| `SECRET` | *(auto-generated)* | JWT signing secret (auto-persisted in `data/.secret` if unset or `CHANGE_ME`) |
-| `SECRET_FILE` | *(unset)* | Path to a file containing the JWT signing secret |
+| `SESSION_SECRET` | *(unset)* | Optional dedicated JWT signing secret decoupled from `SECRET` and password credentials |
+| `SESSION_SECRET_FILE` | *(unset)* | Path to a file containing the dedicated JWT signing secret |
+| `SECRET` | *(auto-generated)* | JWT signing secret fallback (auto-persisted in `data/.secret` if unset or `CHANGE_ME`) |
+| `SECRET_FILE` | *(unset)* | Path to a file containing the JWT signing secret fallback |
 | `TRUST_PROXY` | `false` | Reverse-proxy hop count (e.g., `1` behind Nginx/Traefik) for accurate rate limiting, HTTPS cookie detection, and access logs |
 | `CSP` | *(enabled)* | Set to `off` only if custom CSS requires disabling the default Content-Security-Policy |
 

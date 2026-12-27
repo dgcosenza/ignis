@@ -1,12 +1,13 @@
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const fingerprint = require('./passwordFingerprint');
+const { getSigningSecret } = require('./secret');
 const { isTokenRevoked } = require('./tokenRevocation');
 
 // Verifies signature (HS256 only), expiry, current credentials fingerprint,
 // and server-side revocation state. Returns the decoded payload or throws.
 const verifyToken = (token) => {
-  const decoded = jwt.verify(token, process.env.SECRET, {
+  const decoded = jwt.verify(token, getSigningSecret(), {
     algorithms: ['HS256'],
   });
 

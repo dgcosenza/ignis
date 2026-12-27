@@ -21,7 +21,34 @@ const resolveSecretPath = (dataDir = defaultDataDir) => {
   return dotSecret;
 };
 
+const getSigningSecret = (env = process.env) => {
+  if (env && typeof env.SESSION_SECRET === 'string') {
+    const sessionSecret = env.SESSION_SECRET.trim();
+    if (sessionSecret && sessionSecret !== 'CHANGE_ME') {
+      return sessionSecret;
+    }
+  }
+  if (env && typeof env.SECRET === 'string') {
+    const secret = env.SECRET.trim();
+    if (secret && secret !== 'CHANGE_ME') {
+      return secret;
+    }
+  }
+  return '';
+};
+
 const initializeSecret = (dataDir = defaultDataDir) => {
+  // Dedicated SESSION_SECRET / SESSION_SECRET_FILE decouples session signing
+  // from legacy SECRET and password credentials when provided.
+  if (
+    process.env.SESSION_SECRET &&
+    process.env.SESSION_SECRET.trim() &&
+    process.env.SESSION_SECRET !== 'CHANGE_ME'
+  ) {
+    logger.log('Custom SESSION_SECRET environment variable found. Using it.');
+    return;
+  }
+
   // If user set a SECRET in their environment => respect it
   if (process.env.SECRET && process.env.SECRET !== 'CHANGE_ME') {
     logger.log('Custom SECRET environment variable found. Using it.');
@@ -59,4 +86,4 @@ const initializeSecret = (dataDir = defaultDataDir) => {
   }
 };
 
-module.exports = { initializeSecret, resolveSecretPath };
+module.exports = { initializeSecret, resolveSecretPath, getSigningSecret };

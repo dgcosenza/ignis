@@ -23,38 +23,20 @@ const Sockets = require('./Sockets');
 // Utils
 const initApp = require('./utils/init');
 const normalizeTheme = require('./utils/init/normalizeTheme');
+const { initializePasswordAuth } = require('./utils/passwordAuth');
 const Logger = require('./utils/Logger');
 const logger = new Logger();
 
 (async () => {
   const PORT = process.env.PORT || 5005;
 
-  // Password hardening: refuse to start with no password, warn on the default.
-  const password = process.env.PASSWORD;
-  if (!password) {
-    logger.log(
-      'FATAL: PASSWORD environment variable is not set. Refusing to start.',
-      'ERROR'
-    );
+  // Password hardening: validate Argon2id PASSWORD_HASH (preferred) or hash
+  // legacy PASSWORD once at startup with Argon2id and clear plaintext from env.
+  try {
+    await initializePasswordAuth();
+  } catch (err) {
+    logger.log(err && err.message ? err.message : String(err), 'ERROR');
     process.exit(1);
-  }
-  if (password === 'flame_password' || password === 'ignis_password') {
-    logger.log(
-      '============================================================',
-      'WARNING'
-    );
-    logger.log(
-      `SECURITY WARNING: Ignis is using a default password ("${password}").`,
-      'WARNING'
-    );
-    logger.log(
-      'Set a strong, unique PASSWORD before exposing Ignis to any network.',
-      'WARNING'
-    );
-    logger.log(
-      '============================================================',
-      'WARNING'
-    );
   }
 
   // Init app

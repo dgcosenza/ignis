@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const fingerprint = require('./passwordFingerprint');
+const { getSigningSecret } = require('./secret');
 
 // Cap token lifetime to the values the UI offers, so a client can't request an
 // arbitrarily long-lived (or never-expiring) token by posting a custom duration.
@@ -24,7 +25,7 @@ const signTokenWithMeta = (expiresIn) => {
   const jti = crypto.randomUUID();
   const token = jwt.sign(
     { app: 'flame', pwf: fingerprint() },
-    process.env.SECRET,
+    getSigningSecret(),
     {
       expiresIn: ttl,
       algorithm: 'HS256',

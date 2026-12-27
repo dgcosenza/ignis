@@ -4,6 +4,7 @@ const ErrorResponse = require('../utils/ErrorResponse');
 const { getSessionCookieToken } = require('../utils/sessionCookie');
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+const ALLOWED_FETCH_SITES = new Set(['same-origin', 'none']);
 
 const normalizeHost = (raw) => {
   if (typeof raw !== 'string') return '';
@@ -50,26 +51,47 @@ const isSameOriginHeader = (headerValue, allowedHosts) => {
   return allowedHosts.has(headerHost);
 };
 
-// Protects cookie-authenticated mutating requests from CSRF and blocks
-// cross-origin forged login requests when an Origin header is present.
+const isTrustedSecFetchSite = (rawHeader) => {
+  if (rawHeader === undefined || rawHeader === null) return true;
+  if (typeof rawHeader !== 'string') return false;
+  const value = rawHeader.split(',')[0].trim().toLowerCase();
+  return ALLOWED_FETCH_SITES.has(value);
+};
+
+// Protects /api/auth/login, /api/auth/logout, and all cookie-authenticated
+// state-changing requests (POST, PUT, PATCH, DELETE) using Fetch Metadata
+// (Sec-Fetch-Site) plus Origin/Referer verification, while keeping explicit
+// Authorization: Bearer API/CLI clients working cleanly.
 const csrfProtection = (req, res, next) => {
   const method = String(req.method || 'GET').toUpperCase();
   if (!MUTATING_METHODS.has(method)) {
     return next();
   }
 
-  const origin = req.headers && req.headers.origin;
-  const referer = req.headers && req.headers.referer;
+  const headers = (req && req.headers) || {};
+  const secFetchSite = headers['sec-fetch-site'];
+  const origin = headers.origin;
+  const referer = headers.referer;
   const allowedHosts = getAllowedHosts(req);
 
-  // Even before a session cookie exists (e.g. login), reject mismatched Origin.
-  if (origin !== undefined) {
-    if (!isSameOriginHeader(origin, allowedHosts)) {
-      return next(new ErrorResponse('Cross-origin request rejected', 403));
-    }
+  // 1. Strict Fetch Metadata check: reject cross-site and sibling-subdomain
+  // same-site mutations even before a session cookie exists (e.g. login CSRF).
+  if (secFetchSite !== undefined && !isTrustedSecFetchSite(secFetchSite)) {
+    return next(new ErrorResponse('Cross-site request rejected', 403));
   }
 
-  // API/CLI clients using explicit Authorization headers are exempt from cookie CSRF.
+  // 2. Reject untrusted Origin header whenever present (including login/logout).
+  if (origin !== undefined && !isSameOriginHeader(origin, allowedHosts)) {
+    return next(new ErrorResponse('Cross-origin request rejected', 403));
+  }
+
+  // 3. Reject untrusted Referer header whenever present (including login/logout).
+  if (referer !== undefined && !isSameOriginHeader(referer, allowedHosts)) {
+    return next(new ErrorResponse('Cross-origin request rejected', 403));
+  }
+
+  // 4. API/CLI clients authenticating via explicit Authorization Bearer headers
+  // are exempt from cookie CSRF header requirements.
   if (req.authSource === 'header') {
     return next();
   }
@@ -80,23 +102,13 @@ const csrfProtection = (req, res, next) => {
     return next();
   }
 
-  // Cookie-authenticated mutation: require matching Origin, matching Referer,
-  // or explicit custom header X-Requested-With: ignis.
-  if (origin !== undefined) {
-    // Already validated above as matching allowedHosts.
+  // 5. Cookie-authenticated mutation: require at least one positive same-origin
+  // proof (validated Origin, validated Referer, or X-Requested-With: ignis).
+  if (origin !== undefined || referer !== undefined) {
     return next();
   }
 
-  if (referer !== undefined) {
-    if (isSameOriginHeader(referer, allowedHosts)) {
-      return next();
-    }
-    return next(new ErrorResponse('Cross-origin request rejected', 403));
-  }
-
-  const requestedWith = String(
-    (req.headers && req.headers['x-requested-with']) || ''
-  )
+  const requestedWith = String(headers['x-requested-with'] || '')
     .trim()
     .toLowerCase();
   if (requestedWith === 'ignis') {
@@ -109,5 +121,6 @@ const csrfProtection = (req, res, next) => {
 csrfProtection.getAllowedHosts = getAllowedHosts;
 csrfProtection.parseOriginHost = parseOriginHost;
 csrfProtection.isSameOriginHeader = isSameOriginHeader;
+csrfProtection.isTrustedSecFetchSite = isTrustedSecFetchSite;
 
 module.exports = csrfProtection;

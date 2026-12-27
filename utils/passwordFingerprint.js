@@ -1,12 +1,15 @@
 const crypto = require('crypto');
+const { getSigningSecret } = require('./secret');
+const { getCredentialBindingMaterial } = require('./passwordAuth');
 
 // Keyed fingerprint of the admin credentials, embedded in every token as `pwf`.
-// HMAC (keyed with SECRET) so the claim, which is readable in the JWT payload,
-// can't be used for offline guessing. Changing PASSWORD, USERNAME, or SECRET
-// changes the fingerprint and invalidates previously issued tokens.
+// HMAC (keyed with the active signing secret) so the claim, which is readable
+// in the JWT payload, can't be used for offline guessing. Changing
+// PASSWORD_HASH, PASSWORD, USERNAME, SESSION_SECRET, or SECRET changes the
+// fingerprint and invalidates previously issued tokens.
 const fingerprint = (
-  password = process.env.PASSWORD,
-  secret = process.env.SECRET,
+  password = getCredentialBindingMaterial(),
+  secret = getSigningSecret(),
   username = process.env.USERNAME || ''
 ) => {
   const normalizedUser = typeof username === 'string' ? username.trim() : '';

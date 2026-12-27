@@ -13,6 +13,9 @@ const validate = asyncWrapper(async (req, res, next) => {
   const token = bodyToken || getSessionCookieToken(req) || '';
 
   if (!token) {
+    if (typeof req.recordAuthFailure === 'function') {
+      await req.recordAuthFailure();
+    }
     return next(new ErrorResponse('Invalid or expired token', 401));
   }
 
@@ -29,6 +32,9 @@ const validate = asyncWrapper(async (req, res, next) => {
       },
     });
   } catch {
+    if (typeof req.recordAuthFailure === 'function') {
+      await req.recordAuthFailure();
+    }
     return next(new ErrorResponse('Invalid or expired token', 401));
   }
 });

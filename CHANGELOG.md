@@ -1,3 +1,14 @@
+## [1.3.0] - 2026-12-27
+
+**Native OpenSSL RFC 9106 Argon2id Authentication & Persistent SQLite Auth State**
+- **Zero-Dependency Native OpenSSL Argon2id (`utils/argon2id.js`, `utils/passwordAuth.js`, `utils/hashPassword.js`):** Implement strict RFC 9106 Argon2id PHC encoding/parsing/verification (`$argon2id$v=19$m=65536,t=4,p=1$...`, 16-byte CSPRNG salt, 32-byte tag, strict parameter bounds) using Node.js native OpenSSL `crypto.argon2('argon2id', ...)` with **0 new npm dependencies** and **0 added CVEs**. Support `PASSWORD_HASH` and `PASSWORD_HASH_FILE` (taking precedence over legacy `PASSWORD` / `PASSWORD_FILE` for zero-plaintext deployments), automatically hash legacy plaintext passwords once at startup with Argon2id and immediately discard the plaintext reference from `process.env`, and ship `utils/hashPassword.js` for safe TTY/stdin hash generation.
+- **OOM-Safe Argon2id Anti-DoS Semaphore:** Bound concurrent Argon2id verifications via `ARGON2_MAX_CONCURRENCY` (default `2`, clamped `1..8`, keeping peak Argon2id memory at `128 MiB` inside `256 MiB` containers) with a bounded 16-slot waiter queue returning `503 Service Unavailable` and `Retry-After: 2` under saturation.
+- **Constant-Time Anti-Timing Oracle:** Compare optional usernames via constant-time SHA-256 `crypto.timingSafeEqual` and always execute full async Argon2id verification against a pre-computed `DUMMY_ARGON2ID_HASH` (`m=65536,t=4,p=1`) when the username fails or the password is empty or exceeds 256 bytes, eliminating username enumeration by response latency.
+- **Persistent SQLite WAL Rate Limiting & Session Revocation (`db/migrations/12_auth-hardening.js`, `utils/authRateLimit.js`, `utils/tokenRevocation.js`):** Add indexed `auth_rate_limits` and `auth_revoked_sessions` tables in `data/db.sqlite`. Bucket IPv6 clients to their canonical `/64` prefix (and unwrap IPv4-mapped IPv6 addresses) while strictly honoring `TRUST_PROXY`, persist failed login and validation attempts across container restarts with automatic pruning, and persist revoked session `jti` values on `POST /api/auth/logout` so replayed cookies and JWTs continue returning `401` even after container restarts.
+- **Strict Fetch Metadata CSRF & Session Signing Decoupling (`middleware/csrfProtection.js`, `Socket.js`, `utils/secret.js`):** Reject `Sec-Fetch-Site: cross-site` and `same-site`, as well as untrusted `Origin` or `Referer` headers, with `403` on `/api/auth/login`, `/api/auth/logout`, WebSocket upgrades, and all cookie-authenticated mutations while preserving `Authorization: Bearer` API/CLI clients. Add optional `SESSION_SECRET` / `SESSION_SECRET_FILE` support to decouple JWT signing keys from passwords and legacy `SECRET`.
+
+---
+
 ## [1.2.0] - 2026-12-27
 
 **Live Application Status & Ping Latency**

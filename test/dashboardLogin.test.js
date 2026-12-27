@@ -22,6 +22,7 @@ const authRoutes = require('../routes/auth');
 const authConfig = require('../utils/authConfig');
 const sessionCookie = require('../utils/sessionCookie');
 const tokenRevocation = require('../utils/tokenRevocation');
+const passwordAuth = require('../utils/passwordAuth');
 const signToken = require('../utils/signToken');
 const verifyToken = require('../utils/verifyToken');
 const fingerprint = require('../utils/passwordFingerprint');
@@ -90,8 +91,11 @@ after(async () => {
 beforeEach(() => {
   process.env.SECRET = 'test-login-secret-key';
   process.env.PASSWORD = 'test-login-password';
+  delete process.env.PASSWORD_HASH;
+  delete process.env.SESSION_SECRET;
   delete process.env.REQUIRE_LOGIN;
   delete process.env.USERNAME;
+  passwordAuth.resetPasswordAuthState();
   tokenRevocation.clearRevocations();
   authRoutes.resetRateLimiters();
   loadConfig.clearCache();
@@ -481,6 +485,17 @@ test('CSRF protection rejects cross-origin or headerless cookie mutations with 4
     body: JSON.stringify({ password: 'test-login-password' }),
   });
   assert.equal(crossLogin.status, 403);
+
+  // Cross-site Sec-Fetch-Site on login is rejected with 403.
+  const crossSiteLogin = await fetch(`${base}/api/auth/login`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Sec-Fetch-Site': 'cross-site',
+    },
+    body: JSON.stringify({ password: 'test-login-password' }),
+  });
+  assert.equal(crossSiteLogin.status, 403);
 
   // Cross-origin Origin on cookie-authenticated mutation -> 403.
   const badOrigin = await fetch(`${base}/api/auth/logout`, {

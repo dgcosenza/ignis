@@ -2,15 +2,15 @@
 
 const asyncWrapper = require('../../middleware/asyncWrapper');
 const { clearSessionCookie } = require('../../utils/sessionCookie');
-const { revokeToken } = require('../../utils/tokenRevocation');
+const { revokeTokenAsync } = require('../../utils/tokenRevocation');
 const Sockets = require('../../Sockets');
 
-// @desc      Logout user, clear session cookie, and revoke token server-side
+// @desc      Logout user, clear session cookie, and persist revocation to SQLite
 // @route     POST /api/auth/logout
 // @access    Public (CSRF-protected when cookie is present)
 const logout = asyncWrapper(async (req, res) => {
   if (req.authToken) {
-    revokeToken(req.authToken, req.authPayload);
+    await revokeTokenAsync(req.authToken, req.authPayload);
   }
 
   const weatherSocket = Sockets.getSocket('weather');
