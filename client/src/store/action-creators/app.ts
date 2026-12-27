@@ -4,6 +4,7 @@ import {
   ApiResponse,
   App,
   AppCategory,
+  AppStatusResponse,
   IconPaths,
   NewApp,
   NewAppCategory,
@@ -15,6 +16,7 @@ import {
   DeleteAppCategoryAction,
   GetAppCategoriesAction,
   GetAppsAction,
+  GetAppStatusesSuccessAction,
   PinAppAction,
   PinAppCategoryAction,
   ReorderAppCategoriesAction,
@@ -53,6 +55,43 @@ export const getApps =
       });
     } catch (err) {
       console.log(err);
+    }
+  };
+
+export const getAppStatuses =
+  () => async (dispatch: Dispatch<GetAppStatusesSuccessAction>) => {
+    try {
+      const res = await http.get<ApiResponse<AppStatusResponse>>(
+        '/api/apps/status',
+        { headers: applyAuth() }
+      );
+      if (res.data?.data) {
+        dispatch({
+          type: ActionType.getAppStatusesSuccess,
+          payload: res.data.data,
+        });
+      }
+    } catch {
+      // Background polling fails silently to avoid console noise on transient network drops.
+    }
+  };
+
+export const refreshAppStatuses =
+  () => async (dispatch: Dispatch<GetAppStatusesSuccessAction>) => {
+    try {
+      const res = await http.post<ApiResponse<AppStatusResponse>>(
+        '/api/apps/status/refresh',
+        {},
+        { headers: applyAuth() }
+      );
+      if (res.data?.data) {
+        dispatch({
+          type: ActionType.getAppStatusesSuccess,
+          payload: res.data.data,
+        });
+      }
+    } catch {
+      // Cooldown (429) or transient error leaves current cached statuses intact.
     }
   };
 

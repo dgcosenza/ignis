@@ -35,6 +35,8 @@
   line-height: 2;
   transition: transform 0.2s ease, color 0.15s ease;
   display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .BookmarkCard a:hover {
@@ -49,11 +51,10 @@
 }
 
 .BookmarkIcon {
-  width: 20px;
-  height: 20px;
-  display: flex;
-  margin-top: 3px;
-  margin-right: 2px;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: inline-flex;
   justify-content: center;
   align-items: center;
 }

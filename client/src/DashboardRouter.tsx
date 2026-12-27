@@ -7,6 +7,7 @@ import { Home } from './components/Home/Home';
 import { NotificationCenter } from './components/NotificationCenter/NotificationCenter';
 import { Spinner } from './components/UI/Spinner/Spinner';
 import { ProtectedRoute } from './components/Routing/ProtectedRoute';
+import { useAppStatuses } from './hooks/useAppStatuses';
 
 const Apps = lazy(() =>
   import('./components/Apps/Apps').then((m) => ({ default: m.Apps }))
@@ -22,6 +23,8 @@ const Bookmarks = lazy(() =>
 
 export const DashboardRouter = (): JSX.Element => {
   const { config } = useSelector((state: State) => state.config);
+
+  useAppStatuses();
 
   useEffect(() => {
     if (config.automaticUpdates && (config.showPopups ?? true)) {

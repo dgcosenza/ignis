@@ -66,10 +66,8 @@ const SortableCategoryRow = ({
 
   return (
     <tr ref={setNodeRef} style={style} {...attributes} {...listeners}>
-      <td style={{ width: '300px' }}>{category.name}</td>
-      <td style={{ width: '300px' }}>
-        {category.isPublic ? 'Visible' : 'Hidden'}
-      </td>
+      <td>{category.name}</td>
+      <td>{category.isPublic ? 'Visible' : 'Hidden'}</td>
       {!isDragging && (
         <TableActions
           entity={category}

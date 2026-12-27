@@ -22,6 +22,23 @@ export interface NewApp {
   categoryId: number | null;
 }
 
+export interface AppStatusEntry {
+  online: boolean;
+  statusCode: number | null;
+  latencyMs: number | null;
+  checkedAt: string;
+  reason: string | null;
+}
+
+export interface AppStatusResponse {
+  enabled: boolean;
+  enabledLocked?: boolean;
+  intervalSec: number;
+  intervalLocked?: boolean;
+  checkedAt: string | null;
+  statuses: Record<string, AppStatusEntry>;
+}
+
 export interface App extends Model, NewApp {
   orderId: number;
   isPinned: boolean;

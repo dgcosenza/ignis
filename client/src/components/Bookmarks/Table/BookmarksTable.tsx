@@ -67,13 +67,11 @@ const SortableBookmarkRow = ({
 
   return (
     <tr ref={setNodeRef} style={style} {...attributes} {...listeners}>
-      <td style={{ width: '200px' }}>{bookmark.name}</td>
-      <td style={{ width: '200px' }}>{bookmark.url}</td>
-      <td style={{ width: '200px' }}>{bookmark.icon}</td>
-      <td style={{ width: '200px' }}>
-        {bookmark.isPublic ? 'Visible' : 'Hidden'}
-      </td>
-      <td style={{ width: '200px' }}>{categoryName}</td>
+      <td>{bookmark.name}</td>
+      <td>{bookmark.url}</td>
+      <td>{bookmark.icon}</td>
+      <td>{bookmark.isPublic ? 'Visible' : 'Hidden'}</td>
+      <td>{categoryName}</td>
 
       {!isDragging && (
         <TableActions

@@ -42,6 +42,8 @@ export interface Config {
   useDefaults: boolean;
   updateUrl: string;
   showPopups: boolean;
+  // Show live Online/Offline status pill and ping latency footer on app tiles.
+  showAppStatus: boolean;
   // Seconds between app health-check probes (server-side).
   statusCheckInterval: number;
   // Percentage of the page width the dashboard fills on large screens

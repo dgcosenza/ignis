@@ -116,18 +116,25 @@ export const DockerSettings = (): JSX.Element => {
         </select>
       </InputGroup>
 
-      <Button>Save changes</Button>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: '10px',
+          marginTop: '8px',
+        }}
+      >
+        <Button>Save changes</Button>
 
-      {/* Manually trigger a Docker/Kubernetes sync. Sync also runs on a
-          schedule, but this gives immediate feedback after changing settings. */}
-      {(formData.dockerApps || formData.kubernetesApps) && (
-        <Button
-          type="button"
-          click={() => syncApps()}
-        >
-          Sync now
-        </Button>
-      )}
+        {/* Manually trigger a Docker/Kubernetes sync. Sync also runs on a
+            schedule, but this gives immediate feedback after changing settings. */}
+        {(formData.dockerApps || formData.kubernetesApps) && (
+          <Button type="button" click={() => syncApps()}>
+            Sync now
+          </Button>
+        )}
+      </div>
     </form>
   );
 };

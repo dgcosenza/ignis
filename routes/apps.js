@@ -12,6 +12,8 @@ const {
   deleteApp,
   reorderApps,
   syncApps,
+  getAppsStatus,
+  refreshAppsStatus,
 } = require('../controllers/apps');
 
 router
@@ -19,11 +21,8 @@ router
   .post(auth, requireAuth, upload, createApp)
   .get(auth, getAllApps);
 
-router
-  .route('/:id')
-  .get(auth, getSingleApp)
-  .put(auth, requireAuth, upload, updateApp)
-  .delete(auth, requireAuth, deleteApp);
+router.route('/status').get(auth, getAppsStatus);
+router.route('/status/refresh').post(auth, requireAuth, refreshAppsStatus);
 
 router.route('/0/reorder').put(auth, requireAuth, reorderApps);
 
@@ -31,5 +30,11 @@ router.route('/0/reorder').put(auth, requireAuth, reorderApps);
 // (it ran writes + an external call on every page load); it runs on a schedule
 // and via this authenticated endpoint instead.
 router.route('/sync').post(auth, requireAuth, syncApps);
+
+router
+  .route('/:id')
+  .get(auth, getSingleApp)
+  .put(auth, requireAuth, upload, updateApp)
+  .delete(auth, requireAuth, deleteApp);
 
 module.exports = router;

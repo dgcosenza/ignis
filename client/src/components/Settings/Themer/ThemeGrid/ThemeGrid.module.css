@@ -1,7 +1,7 @@
 .ThemerGrid {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
   gap: 12px;
   margin-bottom: 26px;
 }

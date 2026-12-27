@@ -1,16 +1,17 @@
 .CompactTable {
   display: grid;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 16px;
 }
 
 .CompactTable span {
   color: var(--color-primary);
-}
-
-.CompactTable span:last-child {
-  margin-bottom: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .Separator {
   border-bottom: 1px solid var(--ignis-border);
-  margin: 10px 0;
+  margin: 4px 0;
 }

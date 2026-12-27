@@ -23,6 +23,11 @@
   opacity: 1;
 }
 
+.SettingsButton svg {
+  width: 22px;
+  height: 22px;
+}
+
 @media (min-width: 769px) {
   .SettingsButton {
     display: flex;

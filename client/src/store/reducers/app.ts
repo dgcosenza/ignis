@@ -1,6 +1,6 @@
 import { ActionType } from '../action-types';
 import { Action } from '../actions/index';
-import { App, AppCategory } from '../../interfaces';
+import { App, AppCategory, AppStatusEntry } from '../../interfaces';
 import { reuseData, sortData } from '../../utility';
 
 interface AppsState {
@@ -11,6 +11,13 @@ interface AppsState {
   appCategoriesLoading: boolean;
   appCategories: AppCategory[];
   appCategoryInEdit: AppCategory | null;
+  appStatuses: Record<string, AppStatusEntry>;
+  appStatusesLoaded: boolean;
+  appStatusesCheckedAt: string | null;
+  appStatusesEnabled: boolean;
+  appStatusesEnabledLocked: boolean;
+  appStatusesIntervalSec: number;
+  appStatusesIntervalLocked: boolean;
 }
 
 const initialState: AppsState = {
@@ -21,6 +28,35 @@ const initialState: AppsState = {
   appCategoriesLoading: true,
   appCategories: [],
   appCategoryInEdit: null,
+  appStatuses: {},
+  appStatusesLoaded: false,
+  appStatusesCheckedAt: null,
+  appStatusesEnabled: true,
+  appStatusesEnabledLocked: false,
+  appStatusesIntervalSec: 60,
+  appStatusesIntervalLocked: false,
+};
+
+const mergeStatusesPreservingRefs = (
+  prev: Record<string, AppStatusEntry>,
+  next: Record<string, AppStatusEntry>
+): Record<string, AppStatusEntry> => {
+  const merged: Record<string, AppStatusEntry> = {};
+  for (const [id, entry] of Object.entries(next || {})) {
+    const existing = prev[id];
+    if (
+      existing &&
+      existing.online === entry.online &&
+      existing.statusCode === entry.statusCode &&
+      existing.latencyMs === entry.latencyMs &&
+      existing.reason === entry.reason
+    ) {
+      merged[id] = existing;
+    } else {
+      merged[id] = entry;
+    }
+  }
+  return merged;
 };
 
 export const appsReducer = (
@@ -68,10 +104,29 @@ export const appsReducer = (
       };
     }
 
+    case ActionType.getAppStatusesSuccess: {
+      return {
+        ...state,
+        appStatuses: mergeStatusesPreservingRefs(
+          state.appStatuses,
+          action.payload.statuses || {}
+        ),
+        appStatusesLoaded: true,
+        appStatusesCheckedAt: action.payload.checkedAt ?? null,
+        appStatusesEnabled: action.payload.enabled,
+        appStatusesEnabledLocked: Boolean(action.payload.enabledLocked),
+        appStatusesIntervalSec: action.payload.intervalSec || 60,
+        appStatusesIntervalLocked: Boolean(action.payload.intervalLocked),
+      };
+    }
+
     case ActionType.deleteApp: {
+      const nextStatuses = { ...state.appStatuses };
+      delete nextStatuses[String(action.payload)];
       return {
         ...state,
         apps: [...state.apps].filter((app) => app.id !== action.payload),
+        appStatuses: nextStatuses,
       };
     }
 

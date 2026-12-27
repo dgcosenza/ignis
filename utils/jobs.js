@@ -27,6 +27,7 @@ const syncApps = require('./syncApps');
 const createSyncTick = require('./syncTick');
 const runStatusChecks = require('./runStatusChecks');
 const { createStatusTick } = require('./statusTick');
+const { appStatusMonitor, resolveStatusConfig } = require('./appStatusMonitor');
 const { isActive } = require('./activity');
 const Logger = require('./Logger');
 const loadConfig = require('./loadConfig');
@@ -34,8 +35,9 @@ const logger = new Logger();
 
 const readStatusIntervalMs = async () => {
   try {
-    const { statusCheckInterval } = await loadConfig();
-    return Math.max(15, Number(statusCheckInterval) || 60) * 1000;
+    const config = await loadConfig();
+    const { intervalSec } = resolveStatusConfig(config);
+    return intervalSec * 1000;
   } catch {
     return 60 * 1000;
   }
@@ -124,6 +126,7 @@ module.exports = async function () {
   };
 
   scheduleNextStatusTick(initialIntervalMs);
+  await appStatusMonitor.start();
 
   return {
     stop() {
@@ -134,6 +137,7 @@ module.exports = async function () {
         clearTimeout(statusTimer);
         statusTimer = null;
       }
+      appStatusMonitor.stop();
     },
   };
 };

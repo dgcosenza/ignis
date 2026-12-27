@@ -8,6 +8,12 @@ const {
   isRequireLoginLocked,
   resolveRequireLogin,
 } = require('../../utils/authConfig');
+const {
+  appStatusMonitor,
+  isShowAppStatusLocked,
+  isStatusCheckIntervalLocked,
+  resolveStatusConfig,
+} = require('../../utils/appStatusMonitor');
 const { chmod, writeFile } = require('fs/promises');
 
 const INTERNAL_CONFIG_KEYS = new Set(['appliedConfigMigrations']);
@@ -16,7 +22,7 @@ const NUMERIC_BOUNDS = {
   dashboardWidth: { min: 40, max: 100 },
   appsColumns: { min: 1, max: 12 },
   bookmarksColumns: { min: 1, max: 12 },
-  statusCheckInterval: { min: 15, max: 86400 },
+  statusCheckInterval: { min: 15, max: 3600 },
   piholeDisableSeconds: { min: 0, max: 86400 },
   calendarDays: { min: 1, max: 14 },
 };
@@ -82,6 +88,18 @@ const updateConfig = asyncWrapper(async (req, res, next) => {
     }
   }
 
+  if ('showAppStatus' in updates) {
+    if (isShowAppStatusLocked()) {
+      delete updates.showAppStatus;
+    } else if (typeof updates.showAppStatus !== 'boolean') {
+      return next(new ErrorResponse('Invalid showAppStatus value', 400));
+    }
+  }
+
+  if ('statusCheckInterval' in updates && isStatusCheckIntervalLocked()) {
+    delete updates.statusCheckInterval;
+  }
+
   for (const [key, bounds] of Object.entries(NUMERIC_BOUNDS)) {
     if (key in updates) {
       const parsed = parseBoundedNumber(updates[key], bounds);
@@ -93,7 +111,7 @@ const updateConfig = asyncWrapper(async (req, res, next) => {
           )
         );
       }
-      updates[key] = parsed;
+      updates[key] = key === 'statusCheckInterval' ? Math.round(parsed) : parsed;
     }
   }
 
@@ -111,12 +129,22 @@ const updateConfig = asyncWrapper(async (req, res, next) => {
   // and doesn't serve a stale value.
   loadConfig.setCache(newConfig);
 
+  if ('showAppStatus' in updates || 'statusCheckInterval' in updates) {
+    appStatusMonitor.onConfigChanged().catch(() => {});
+  }
+
   // Weather is not fetched here: Weather settings calls GET /api/weather/update
   // after saving, which fetches once and pushes the result to open dashboards.
 
-  const responseData = isRequireLoginLocked()
-    ? { ...newConfig, requireLogin: resolveRequireLogin(newConfig) }
-    : newConfig;
+  const statusCfg = resolveStatusConfig(newConfig);
+  const responseData = {
+    ...newConfig,
+    showAppStatus: statusCfg.enabled,
+    statusCheckInterval: statusCfg.intervalSec,
+    ...(isRequireLoginLocked()
+      ? { requireLogin: resolveRequireLogin(newConfig) }
+      : {}),
+  };
 
   res.status(200).send({
     success: true,

@@ -1,22 +1,36 @@
 .TableContainer {
   width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .Table {
   border-collapse: separate;
   border-spacing: 0;
   width: 100%;
+  min-width: 640px;
   text-align: left;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--color-primary);
-  table-layout: fixed;
+  table-layout: auto;
 }
 
 .Table th,
 .Table td {
-  padding: 11px 12px;
+  padding: 10px 12px;
+  vertical-align: middle;
+  max-width: 240px;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.Table th:last-child,
+.Table td:last-child {
+  max-width: none;
+  overflow: visible;
+  width: 1%;
+  white-space: nowrap;
 }
 
 /* Head */

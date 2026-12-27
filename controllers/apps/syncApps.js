@@ -4,12 +4,14 @@ const { Sequelize } = require('sequelize');
 const loadConfig = require('../../utils/loadConfig');
 const syncContainers = require('../../utils/syncApps');
 const { safeOrderField } = require('../../utils/ordering');
+const { appStatusMonitor } = require('../../utils/appStatusMonitor');
 
 // @desc      Trigger an immediate Docker/Kubernetes app sync, then return apps
 // @route     POST /api/apps/sync
 // @access    Private
 const syncApps = asyncWrapper(async (req, res, next) => {
   await syncContainers();
+  appStatusMonitor.invalidateAll({ refresh: true });
 
   const { useOrdering: orderType } = await loadConfig();
   const safeOrder = safeOrderField(orderType);

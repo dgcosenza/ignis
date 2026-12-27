@@ -11,7 +11,7 @@ import {
   urlParser,
 } from '../../../utility';
 
-import { App } from '../../../interfaces';
+import { App, AppStatusEntry } from '../../../interfaces';
 import { useSelector } from 'react-redux';
 import { State } from '../../../store/reducers';
 
@@ -20,17 +20,56 @@ interface Props {
   headingLevel?: 'h2' | 'h3' | 'h4';
 }
 
+const formatOfflineLatency = (entry: AppStatusEntry): string => {
+  if (typeof entry.statusCode === 'number' && entry.statusCode >= 500) {
+    return `HTTP ${entry.statusCode}`;
+  }
+  if (entry.reason && /timed out|timeout/i.test(entry.reason)) {
+    return 'Timeout';
+  }
+  return '--';
+};
+
+const formatStatusTooltip = (entry: AppStatusEntry | undefined): string => {
+  if (!entry) {
+    return 'Checking status';
+  }
+  if (entry.online) {
+    const httpPart =
+      typeof entry.statusCode === 'number' ? `HTTP ${entry.statusCode}` : 'Reachable';
+    const msPart =
+      typeof entry.latencyMs === 'number' ? `${entry.latencyMs} ms` : '--';
+    return `Online - ${httpPart} - ${msPart}`;
+  }
+  const detail =
+    entry.reason ||
+    (typeof entry.statusCode === 'number'
+      ? `HTTP ${entry.statusCode}`
+      : 'Unreachable');
+  return `Offline - ${detail}`;
+};
+
 const AppCardComponent = ({
   app,
   headingLevel = 'h3',
 }: Props): JSX.Element => {
   const HeadingTag = headingLevel;
-  // Select only the field this card reads, so unrelated config changes don't
-  // re-render every card.
+  // Narrow selectors so unrelated config or other apps' status updates never
+  // re-render this memoized card.
   const appsSameTab = useSelector(
     (state: State) => state.config.config.appsSameTab
   );
+  const showAppStatus = useSelector(
+    (state: State) => state.config.config.showAppStatus ?? true
+  );
+  const isAuthenticated = useSelector(
+    (state: State) => state.auth.isAuthenticated
+  );
+  const liveStatus = useSelector(
+    (state: State) => state.apps.appStatuses[String(app.id)]
+  );
 
+  const showStatusFooter = isAuthenticated && showAppStatus;
   const [displayUrl, redirectUrl] = urlParser(app.url);
 
   let iconEl: JSX.Element;
@@ -82,12 +121,37 @@ const AppCardComponent = ({
     iconEl = <Icon icon={iconParser(icon)} />;
   }
 
+  let statusLabel = 'Checking';
+  let statusStateClass = classes.StatusChecking;
+  let latencyLabel = '--';
+
+  if (liveStatus) {
+    if (liveStatus.online) {
+      statusLabel = 'Online';
+      statusStateClass = classes.StatusOnline;
+      latencyLabel =
+        typeof liveStatus.latencyMs === 'number'
+          ? `${liveStatus.latencyMs} ms`
+          : '--';
+    } else {
+      statusLabel = 'Offline';
+      statusStateClass = classes.StatusOffline;
+      latencyLabel = formatOfflineLatency(liveStatus);
+    }
+  }
+
+  const statusTooltip = formatStatusTooltip(liveStatus);
+
   return (
     <a
       href={redirectUrl}
       target={appsSameTab ? '' : '_blank'}
       rel="noopener noreferrer"
-      className={classes.AppCard}
+      className={
+        showStatusFooter
+          ? classes.AppCard
+          : `${classes.AppCard} ${classes.AppCardCompact}`
+      }
       data-app-card="true"
       // Disable the browser's native link/image drag. In Firefox a draggable
       // <a> hijacks the mousedown for native drag-and-drop, starving dnd-kit's
@@ -95,22 +159,33 @@ const AppCardComponent = ({
       // navigation (the card opens). Chromium doesn't hijack it the same way.
       draggable={false}
     >
-      <div className={classes.AppCardIcon} data-app-card-icon="true">
-        {iconEl}
+      <div className={classes.AppCardMain} data-app-card-main="true">
+        <div className={classes.AppCardIcon} data-app-card-icon="true">
+          {iconEl}
+        </div>
+        <div className={classes.AppCardDetails} data-app-card-details="true">
+          <HeadingTag className={classes.AppCardTitle}>{app.name}</HeadingTag>
+          <span>{!app.description.length ? displayUrl : app.description}</span>
+        </div>
       </div>
-      <div className={classes.AppCardDetails} data-app-card-details="true">
-        <HeadingTag className={classes.AppCardTitle}>{app.name}</HeadingTag>
-        <span>{!app.description.length ? displayUrl : app.description}</span>
-      </div>
-      {!!app.statusCheckEnabled && app.status && (
-        <span
-          className={`${classes.StatusDot} ${
-            app.status === 'online' ? classes.online : classes.offline
-          }`}
-          role="img"
-          aria-label={`Status: ${app.status}`}
-          title={`Status: ${app.status}`}
-        />
+
+      {showStatusFooter && (
+        <div
+          className={`${classes.AppCardFooter} app-tile-foot`}
+          data-app-card-footer="true"
+          title={statusTooltip}
+        >
+          <span
+            className={`${classes.StatusPill} status-pill ${statusStateClass}`}
+            title={statusTooltip}
+          >
+            <span className={`${classes.StatusDot} status-dot`} aria-hidden="true" />
+            <span>{statusLabel}</span>
+          </span>
+          <span className={`${classes.TileLatency} tile-latency`}>
+            {latencyLabel}
+          </span>
+        </div>
       )}
     </a>
   );

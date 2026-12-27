@@ -14,6 +14,12 @@ export interface DerivedThemeTokens {
   shadow: string;
   okFg: string;
   failFg: string;
+  statusOnlineFg: string;
+  statusOnlineBg: string;
+  statusOfflineFg: string;
+  statusOfflineBg: string;
+  statusCheckingFg: string;
+  statusCheckingBg: string;
 }
 
 type RGB = [number, number, number];
@@ -223,6 +229,9 @@ const mixRgb = (a: RGB, b: RGB, t: number): RGB => [
   Math.round(a[2] * (1 - t) + b[2] * t),
 ];
 
+const compositeOver = (fg: RGB, bg: RGB, alpha: number): RGB =>
+  mixRgb(bg, fg, clamp(alpha, 0, 1));
+
 const relLuminance = ([r, g, b]: RGB): number => {
   const linearize = (v: number): number => {
     const n = v / 255;
@@ -420,6 +429,41 @@ export const deriveThemeTokens = (colors: ThemeColors): DerivedThemeTokens => {
       ? darkInk
       : lightInk;
 
+  // Derive WCAG AA+ (>= 4.5:1) status pill tokens across all dark and light themes.
+  const statusTarget: RGB = isDark ? [255, 255, 255] : [15, 23, 42];
+  const statusAlpha = isDark ? 0.16 : 0.12;
+  const onlineBase: RGB = isDark ? [52, 211, 153] : [4, 120, 87];
+  const offlineBase: RGB = isDark ? [251, 113, 133] : [190, 18, 60];
+  const checkingBase: RGB = isDark ? [251, 191, 36] : [180, 83, 9];
+
+  const statusOnlineFg = ensureContrast(
+    onlineBase,
+    [
+      compositeOver(onlineBase, surface, statusAlpha),
+      compositeOver(onlineBase, surface2, statusAlpha),
+    ],
+    4.5,
+    statusTarget
+  );
+  const statusOfflineFg = ensureContrast(
+    offlineBase,
+    [
+      compositeOver(offlineBase, surface, statusAlpha),
+      compositeOver(offlineBase, surface2, statusAlpha),
+    ],
+    4.5,
+    statusTarget
+  );
+  const statusCheckingFg = ensureContrast(
+    checkingBase,
+    [
+      compositeOver(checkingBase, surface, statusAlpha),
+      compositeOver(checkingBase, surface2, statusAlpha),
+    ],
+    4.5,
+    statusTarget
+  );
+
   return {
     isDark,
     surface: rgbToHex(surface),
@@ -434,6 +478,12 @@ export const deriveThemeTokens = (colors: ThemeColors): DerivedThemeTokens => {
     shadow,
     okFg,
     failFg,
+    statusOnlineFg: rgbToHex(statusOnlineFg),
+    statusOnlineBg: `rgba(${onlineBase[0]}, ${onlineBase[1]}, ${onlineBase[2]}, ${statusAlpha})`,
+    statusOfflineFg: rgbToHex(statusOfflineFg),
+    statusOfflineBg: `rgba(${offlineBase[0]}, ${offlineBase[1]}, ${offlineBase[2]}, ${statusAlpha})`,
+    statusCheckingFg: rgbToHex(statusCheckingFg),
+    statusCheckingBg: `rgba(${checkingBase[0]}, ${checkingBase[1]}, ${checkingBase[2]}, ${statusAlpha})`,
   };
 };
 
@@ -461,6 +511,12 @@ export const applyTheme = (colors: ThemeColors): DerivedThemeTokens => {
     '--ignis-shadow': tokens.shadow,
     '--ignis-ok-fg': tokens.okFg,
     '--ignis-fail-fg': tokens.failFg,
+    '--ignis-status-online-fg': tokens.statusOnlineFg,
+    '--ignis-status-online-bg': tokens.statusOnlineBg,
+    '--ignis-status-offline-fg': tokens.statusOfflineFg,
+    '--ignis-status-offline-bg': tokens.statusOfflineBg,
+    '--ignis-status-checking-fg': tokens.statusCheckingFg,
+    '--ignis-status-checking-bg': tokens.statusCheckingBg,
   };
 
   if (typeof document !== 'undefined') {

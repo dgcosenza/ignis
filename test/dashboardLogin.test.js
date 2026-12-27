@@ -244,6 +244,7 @@ test('REQUIRE_LOGIN=true enforces 401 on all private APIs and /uploads while kee
 
   const privateEndpoints = [
     '/api/apps',
+    '/api/apps/status',
     '/api/app-categories',
     '/api/categories',
     '/api/bookmarks',

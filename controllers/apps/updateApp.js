@@ -5,6 +5,7 @@ const AppCategory = require('../../models/AppCategory');
 const ErrorResponse = require('../../utils/ErrorResponse');
 const { isDangerousUrl } = require('../../utils/urlSafety');
 const runStatusChecks = require('../../utils/runStatusChecks');
+const { appStatusMonitor } = require('../../utils/appStatusMonitor');
 
 const cleanupUploadedFile = (file) => {
   if (file && file.path) {
@@ -149,6 +150,8 @@ const updateApp = asyncWrapper(async (req, res, next) => {
   if (app.statusCheckEnabled) {
     runStatusChecks.checkOne(app);
   }
+  appStatusMonitor.removeApp(app.id);
+  appStatusMonitor.refreshApp(app).catch(() => {});
 
   res.status(200).json({
     success: true,

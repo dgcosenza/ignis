@@ -72,13 +72,11 @@ const SortableAppRow = ({
 
   return (
     <tr ref={setNodeRef} style={style} {...attributes} {...listeners}>
-      <td style={{ width: '180px' }}>{app.name}</td>
-      <td style={{ width: '120px' }}>{categoryName}</td>
-      <td style={{ width: '200px' }}>{app.url}</td>
-      <td style={{ width: '160px' }}>{app.icon}</td>
-      <td style={{ width: '120px' }}>
-        {app.isPublic ? 'Visible' : 'Hidden'}
-      </td>
+      <td>{app.name}</td>
+      <td>{categoryName}</td>
+      <td>{app.url}</td>
+      <td>{app.icon}</td>
+      <td>{app.isPublic ? 'Visible' : 'Hidden'}</td>
 
       {!isDragging && (
         <TableActions

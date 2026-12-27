@@ -48,6 +48,8 @@ export const generalSettingsTemplate: GeneralForm = {
   appsSameTab: false,
   bookmarksSameTab: false,
   requireLogin: false,
+  showAppStatus: true,
+  statusCheckInterval: 60,
 };
 
 export const dockerSettingsTemplate: DockerSettingsForm = {

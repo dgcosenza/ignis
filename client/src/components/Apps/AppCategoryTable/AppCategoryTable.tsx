@@ -67,11 +67,9 @@ const SortableAppCategoryRow = ({
 
   return (
     <tr ref={setNodeRef} style={style} {...attributes} {...listeners}>
-      <td style={{ width: '250px' }}>{category.name}</td>
-      <td style={{ width: '150px' }}>{appCount}</td>
-      <td style={{ width: '200px' }}>
-        {category.isPublic ? 'Visible' : 'Hidden'}
-      </td>
+      <td>{category.name}</td>
+      <td>{appCount}</td>
+      <td>{category.isPublic ? 'Visible' : 'Hidden'}</td>
       {!isDragging && (
         <TableActions
           entity={category}

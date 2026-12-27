@@ -1,7 +1,12 @@
+.TableActionsCell {
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
 .TableActions {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
 }
 
 .TableAction {
@@ -12,7 +17,7 @@
   height: 36px;
   min-width: 36px;
   min-height: 36px;
-  padding: 7px;
+  padding: 8px;
   background: transparent;
   border: none;
   border-radius: 6px;

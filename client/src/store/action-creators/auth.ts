@@ -12,7 +12,7 @@ import { State } from '../reducers';
 import { http, HttpError } from '../../utility/http';
 import { clearLegacyAuthStorage } from '../../utility/applyAuth';
 import { DEFAULT_MIDNIGHT_COLORS } from '../../utility/themeTokens';
-import { getAppCategories, getApps } from './app';
+import { getAppCategories, getApps, getAppStatuses } from './app';
 import { getCategories } from './bookmark';
 import { fetchQueries, getConfig } from './config';
 import { setTheme } from './theme';
@@ -142,6 +142,7 @@ export const login =
 
       dispatch<any>(fetchQueries());
       dispatch<any>(getApps());
+      dispatch<any>(getAppStatuses());
       dispatch<any>(getAppCategories());
       dispatch<any>(getCategories());
 

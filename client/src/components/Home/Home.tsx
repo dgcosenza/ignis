@@ -78,26 +78,6 @@ export const Home = (): JSX.Element => {
     }
   }, []);
 
-  // While logged in, refresh apps periodically so health-status dots stay current.
-  // Skip ticks while the tab is hidden (nobody's looking at the dots) and instead
-  // refresh once when the tab regains focus, avoiding a steady background
-  // full-list fetch + grid re-render on tabs left open in the background.
-  useEffect(() => {
-    if (!isAuthenticated) return;
-
-    const refreshIfVisible = () => {
-      if (document.visibilityState === 'visible') getApps();
-    };
-
-    const id = window.setInterval(refreshIfVisible, 60000);
-    document.addEventListener('visibilitychange', refreshIfVisible);
-
-    return () => {
-      window.clearInterval(id);
-      document.removeEventListener('visibilitychange', refreshIfVisible);
-    };
-  }, [isAuthenticated]);
-
   // Load bookmark categories only when the bookmarks section is enabled
   useEffect(() => {
     if (!configLoading && !config.hideCategories && !categories.length) {

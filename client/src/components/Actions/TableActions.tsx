@@ -38,87 +38,89 @@ export const TableActions = (props: Props): JSX.Element => {
   const _statusHandler = statusHandler || function () {};
 
   return (
-    <td className={classes.TableActions}>
-      {/* DELETE */}
-      <button
-        type="button"
-        className={classes.TableAction}
-        onClick={() => deleteHandler(entity.id, entity.name)}
-        aria-label={`Delete ${entity.name}`}
-        title={`Delete ${entity.name}`}
-      >
-        <Icon icon="mdiDelete" />
-      </button>
-
-      {/* UPDATE */}
-      <button
-        type="button"
-        className={classes.TableAction}
-        onClick={() => updateHandler(entity.id)}
-        aria-label={`Edit ${entity.name}`}
-        title={`Edit ${entity.name}`}
-      >
-        <Icon icon="mdiPencil" />
-      </button>
-
-      {/* PIN */}
-      {showPin && (
+    <td className={classes.TableActionsCell}>
+      <div className={classes.TableActions}>
+        {/* DELETE */}
         <button
           type="button"
           className={classes.TableAction}
-          onClick={() => _pinHandler(entity.id)}
-          aria-label={
-            entity.isPinned ? `Unpin ${entity.name}` : `Pin ${entity.name}`
-          }
-          title={entity.isPinned ? `Unpin ${entity.name}` : `Pin ${entity.name}`}
+          onClick={() => deleteHandler(entity.id, entity.name)}
+          aria-label={`Delete ${entity.name}`}
+          title={`Delete ${entity.name}`}
         >
-          {entity.isPinned ? (
-            <Icon icon="mdiPinOff" color="var(--color-accent)" />
-          ) : (
-            <Icon icon="mdiPin" />
-          )}
+          <Icon icon="mdiDelete" />
         </button>
-      )}
 
-      {/* VISIBILITY */}
-      <button
-        type="button"
-        className={classes.TableAction}
-        onClick={() => changeVisibilty(entity.id)}
-        aria-label={
-          entity.isPublic
-            ? `Hide ${entity.name} from guests`
-            : `Make ${entity.name} visible to guests`
-        }
-        title={entity.isPublic ? 'Hide from guests' : 'Make visible to guests'}
-      >
-        {entity.isPublic ? (
-          <Icon icon="mdiEyeOff" color="var(--color-accent)" />
-        ) : (
-          <Icon icon="mdiEye" />
+        {/* UPDATE */}
+        <button
+          type="button"
+          className={classes.TableAction}
+          onClick={() => updateHandler(entity.id)}
+          aria-label={`Edit ${entity.name}`}
+          title={`Edit ${entity.name}`}
+        >
+          <Icon icon="mdiPencil" />
+        </button>
+
+        {/* PIN */}
+        {showPin && (
+          <button
+            type="button"
+            className={classes.TableAction}
+            onClick={() => _pinHandler(entity.id)}
+            aria-label={
+              entity.isPinned ? `Unpin ${entity.name}` : `Pin ${entity.name}`
+            }
+            title={entity.isPinned ? `Unpin ${entity.name}` : `Pin ${entity.name}`}
+          >
+            {entity.isPinned ? (
+              <Icon icon="mdiPinOff" color="var(--color-accent)" />
+            ) : (
+              <Icon icon="mdiPin" />
+            )}
+          </button>
         )}
-      </button>
 
-      {/* STATUS MONITORING (health check) for apps only */}
-      {showStatus && (
+        {/* VISIBILITY */}
         <button
           type="button"
           className={classes.TableAction}
-          onClick={() => _statusHandler(entity.id)}
-          aria-label={`Toggle status monitoring for ${entity.name} (currently ${
-            entity.statusCheckEnabled ? 'on' : 'off'
-          })`}
-          title={`Status monitoring: ${
-            entity.statusCheckEnabled ? 'on' : 'off'
-          }`}
+          onClick={() => changeVisibilty(entity.id)}
+          aria-label={
+            entity.isPublic
+              ? `Hide ${entity.name} from guests`
+              : `Make ${entity.name} visible to guests`
+          }
+          title={entity.isPublic ? 'Hide from guests' : 'Make visible to guests'}
         >
-          {entity.statusCheckEnabled ? (
-            <Icon icon="mdiHeartPulse" color="var(--color-accent)" />
+          {entity.isPublic ? (
+            <Icon icon="mdiEyeOff" color="var(--color-accent)" />
           ) : (
-            <Icon icon="mdiHeartPulse" />
+            <Icon icon="mdiEye" />
           )}
         </button>
-      )}
+
+        {/* STATUS MONITORING (health check) for apps only */}
+        {showStatus && (
+          <button
+            type="button"
+            className={classes.TableAction}
+            onClick={() => _statusHandler(entity.id)}
+            aria-label={`Toggle status monitoring for ${entity.name} (currently ${
+              entity.statusCheckEnabled ? 'on' : 'off'
+            })`}
+            title={`Status monitoring: ${
+              entity.statusCheckEnabled ? 'on' : 'off'
+            }`}
+          >
+            {entity.statusCheckEnabled ? (
+              <Icon icon="mdiHeartPulse" color="var(--color-accent)" />
+            ) : (
+              <Icon icon="mdiHeartPulse" />
+            )}
+          </button>
+        )}
+      </div>
     </td>
   );
 };

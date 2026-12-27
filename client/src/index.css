@@ -21,6 +21,14 @@
   --ignis-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
   --ignis-ok-fg: #4ade80;
   --ignis-fail-fg: #f87171;
+  --ignis-status-online-fg: #34d399;
+  --ignis-status-online-bg: rgba(52, 211, 153, 0.16);
+  --ignis-status-offline-fg: #fb7185;
+  --ignis-status-offline-bg: rgba(251, 113, 133, 0.16);
+  --ignis-status-checking-fg: #fbbf24;
+  --ignis-status-checking-bg: rgba(251, 191, 36, 0.16);
+  --ignis-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    'Liberation Mono', monospace;
   color-scheme: dark;
 }
 

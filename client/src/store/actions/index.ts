@@ -25,6 +25,7 @@ import {
 
 import {
   GetAppsAction,
+  GetAppStatusesSuccessAction,
   PinAppAction,
   AddAppAction,
   DeleteAppAction,
@@ -87,6 +88,7 @@ export type Action =
   | ClearNotificationAction
   // Apps
   | GetAppsAction<undefined | App[]>
+  | GetAppStatusesSuccessAction
   | PinAppAction
   | AddAppAction
   | DeleteAppAction

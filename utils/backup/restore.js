@@ -17,6 +17,7 @@ const { SECRET_KEYS } = require('./secrets');
 const { buildBackup } = require('./serialize');
 const { pickKnownKeys } = require('../../controllers/config/updateConfig');
 const { safeOrderField } = require('../ordering');
+const { appStatusMonitor } = require('../appStatusMonitor');
 
 const CSS_PATH = path.join(__dirname, '../../public/flame.css');
 // Startup copies data/flame.css -> public/flame.css (see utils/init/initialFiles.json),
@@ -110,6 +111,7 @@ const applyBackup = async (envelope) => {
 
     writeCustomCss(data.customCss);
     await restoreConfig(data.config);
+    appStatusMonitor.invalidateAll({ refresh: true });
   } catch (err) {
     throw new ErrorResponse(
       `Import partially applied: database was restored but writing settings files failed (${err.message}). ` +

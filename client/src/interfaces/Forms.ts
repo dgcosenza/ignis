@@ -38,6 +38,8 @@ export interface GeneralForm {
   appsSameTab: boolean;
   bookmarksSameTab: boolean;
   requireLogin: boolean;
+  showAppStatus: boolean;
+  statusCheckInterval: number;
 }
 
 export interface UISettingsForm {

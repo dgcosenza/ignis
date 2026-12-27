@@ -333,24 +333,29 @@ export const AppDetails = (): JSX.Element => {
                   </Fragment>
                 )}
                 
-                <button
-		  type="button"
-		  onClick={handleUpdateCheck}
-		  disabled={checking}
-		  className={classes.checkButton}
-		>
-		  {checking ? 'Checking' : 'Check for updates'}
-		</button>
+                <div className={classes.versionButtons}>
+                  <Button type="submit">Save changes</Button>
+                  <button
+                    type="button"
+                    onClick={handleUpdateCheck}
+                    disabled={checking}
+                    className={classes.checkButton}
+                  >
+                    {checking ? 'Checking' : 'Check for updates'}
+                  </button>
+                </div>
               </div>
 
               <div className={classes.rightColumn}>
-		<SettingsHeadline>
-		  Changelog <span className={classes.logSource}>{changelogSource === 'remote' ? 'remote' : 'local'}</span>
-		</SettingsHeadline>
+                <SettingsHeadline>
+                  Changelog{' '}
+                  <span className={classes.logSource}>
+                    {changelogSource === 'remote' ? 'remote' : 'local'}
+                  </span>
+                </SettingsHeadline>
                 <pre className={classes.changelogBox}>{changelog}</pre>
               </div>
             </div>
-	    <Button type="submit" className={classes.saveButton}>Save changes</Button>
           </form>
 
           <hr className={classes.separator} />

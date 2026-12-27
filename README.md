@@ -11,6 +11,7 @@
 ## Highlights
 
 - **Categorized Applications:** Organize services into ordered, pinnable, visibility-aware application categories (`AppCategory`) with dedicated headers, drag-and-drop management, full search matching, and JSON backup/restore support.
+- **Live Online/Offline Status & Ping Latency:** Server-side HTTP probe engine with `HEAD` + automatic `405`/`501` minimal `GET` fallback (supporting CasaOS, Proxmox VE, Plex, Stirling-PDF, and auth-gated services), bounded concurrency, single-flight caching, visibility-aware polling, WCAG AA+ status pills, and monospace millisecond latency on every application tile (`GET /api/apps/status`, `POST /api/apps/status/refresh`).
 - **Uniform Dynamic Tile Grid:** Responsive CSS grid paired with a `ResizeObserver` height synchronizer ensures every application card maintains a uniform height across rows and breakpoints without layout jitter.
 - **Built-In Midnight Dark Theme (`ignis-midnight`):** Ships out of the box with a refined deep-slate midnight palette (`#0B1020` canvas, `#121A2F` elevated surfaces, `#60A5FA` accents) plus theme-adaptive CSS variables so all 17 built-in and custom themes render cleanly.
 - **100% Drop-In Flame Compatibility:** Seamlessly upgrades existing Flame and Flame-Revamped installations with zero manual migration:
@@ -87,7 +88,7 @@ By default, visitors can view public pinned items without signing in (100% backw
 
 When dashboard login is enabled:
 
-- All private APIs (`/api/apps`, `/api/app-categories`, `/api/categories`, `/api/bookmarks`, `/api/config`, `/api/weather`, `/api/pihole`, `/api/calendar`, `/api/queries`, `/api/themes`, `/api/backup`, `/api/icons`, `/api/version`, `/api/changelog`), `/uploads/*`, and WebSocket upgrades (`/socket`) fail closed with `401 Unauthorized` unless authenticated.
+- All private APIs (`/api/apps`, `/api/apps/status`, `/api/app-categories`, `/api/categories`, `/api/bookmarks`, `/api/config`, `/api/weather`, `/api/pihole`, `/api/calendar`, `/api/queries`, `/api/themes`, `/api/backup`, `/api/icons`, `/api/version`, `/api/changelog`), `/uploads/*`, and WebSocket upgrades (`/socket`) fail closed with `401 Unauthorized` unless authenticated.
 - `GET /health` remains unauthenticated so container healthchecks continue reporting `healthy`, and `GET /api/auth/session` returns HTTP `200` with non-sensitive display metadata (`authenticated`, `requireLogin`, `usernameRequired`, `customTitle`, `theme`).
 - Browser sessions use `HttpOnly; SameSite=Lax; Path=/` cookies (`__Host-ignis_session` with `Secure` over HTTPS / `X-Forwarded-Proto: https`, and `ignis_session` on plain HTTP localhost/dev) instead of `localStorage`. `Authorization: Bearer <token>` and `Authorization-Flame: Bearer <token>` remain supported for API and CLI clients.
 - `POST /api/auth/logout` clears the session cookie and revokes the token `jti` server-side so replayed cookies or tokens return `401`.
@@ -108,6 +109,8 @@ JWT signing keys are loaded from `SECRET_FILE`, `/run/secrets/secret`, `SECRET` 
 | `USERNAME` | *(unset)* | Optional admin username; when set, login requires matching username + password |
 | `USERNAME_FILE` | *(unset)* | Path to a file containing the optional admin username |
 | `REQUIRE_LOGIN` | *(unset)* | Set to `true`/`1` to require login for the entire dashboard (locks Settings toggle), `false`/`0` to disable, or leave unset to control via `config.json` (defaults to `false`) |
+| `SHOW_APP_STATUS` | *(unset)* | Set to `true`/`1` or `false`/`0` to enforce live status + ping latency display on application tiles (locks Settings toggle), or leave unset to control via **Settings -> General -> Apps** (defaults to `true`) |
+| `STATUS_CHECK_INTERVAL_SEC` | *(unset)* | Override server-side HTTP status check interval in seconds (clamped `15` to `3600`, locks Settings input), or leave unset to control via `config.json` (defaults to `60`) |
 | `SECRET` | *(auto-generated)* | JWT signing secret (auto-persisted in `data/.secret` if unset or `CHANGE_ME`) |
 | `SECRET_FILE` | *(unset)* | Path to a file containing the JWT signing secret |
 | `TRUST_PROXY` | `false` | Reverse-proxy hop count (e.g., `1` behind Nginx/Traefik) for accurate rate limiting, HTTPS cookie detection, and access logs |

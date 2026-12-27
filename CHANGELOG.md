@@ -1,3 +1,18 @@
+## [1.2.0] - 2026-12-27
+
+**Live Application Status & Ping Latency**
+- **Server-Side HTTP Status & Ping Monitor (`utils/appStatusMonitor.js`):** Probe stored SQLite application URLs server-side with zero open SSRF (strict `http:`/`https:` protocol allowlist, never accepting user-supplied target URLs), bounded concurrency (`6` workers), single-flight coalescing, `.unref()` background scheduling with clean `SIGTERM`/`SIGINT` shutdown, and automatic cache invalidation on app create/update/delete/sync/restore.
+- **Smart Real-World HTTP Fallback:** Probe with `HEAD` (`redirect: 'manual'`, 4000ms timeout, `Ignis-StatusProbe/1.2` User-Agent) and automatically retry once with a minimal `Range: bytes=0-0` `GET` on HTTP `405` (e.g. CasaOS), HTTP `501` (e.g. Proxmox VE `pveproxy`), or socket-level `HEAD` resets, classifying HTTP `< 500` as `Online` with real millisecond latency and HTTP `>= 500` or network/timeout errors as `Offline`.
+- **Protected Status Endpoints (`GET /api/apps/status`, `POST /api/apps/status/refresh`):** Enforce the same dashboard auth middleware and `REQUIRE_LOGIN` fail-closed gate (`401` unauthenticated), emit `Cache-Control: no-store`, and protect manual refresh sweeps with authentication, same-origin CSRF checks, and a 10-second server-side cooldown (`429` with `Retry-After`).
+- **Tile Status Pill & Monospace Ping Footer:** Render a crisp bottom footer on every application tile with an `Online` / `Offline` / `Checking` pill badge, circular status dot, tabular-nums monospace latency (`ms`, `Timeout`, `HTTP 503`, or `--`), descriptive tooltip, WCAG AA+ dynamically derived dark and light theme tokens across all 10 Midnight + 16 Classic + custom themes, visibility-aware polling (pauses when tab is hidden), and zero layout shift (`0.0px` tile height variance).
+- **Configurable Settings & Environment Overrides:** Add `showAppStatus` (default `true`, env override `SHOW_APP_STATUS`) and `statusCheckInterval` (default `60`, clamped `15` to `3600` seconds, env override `STATUS_CHECK_INTERVAL_SEC`) under **Settings -> General -> Apps**.
+
+**UI Alignment & Responsive Polish Across All Sections**
+- **Unified Buttons, Inputs & Selects:** Standardize button heights (`40px`), form input and select heights (`42px`), and custom-inset `<select>` chevrons across Login, Applications, Bookmarks, and all Settings pages.
+- **Settings, Tables & Modal Fixes:** Align Settings sidebar links (`Go back` and `Sign out` on the exact same vertical axis), add responsive spacing between paired buttons on Pi-hole, Calendar, Docker, Theme Builder, and About pages, move About's `Save changes` beside `Check for updates` with aligned column headlines, widen Theme Preview grid tracks so active theme names never truncate, fix HTML table cell button alignment with horizontal scroll safety on mobile, and balance the mobile dashboard top bar.
+
+---
+
 ## [1.1.0] - 2026-12-27
 
 **Dashboard Login & Session Hardening**

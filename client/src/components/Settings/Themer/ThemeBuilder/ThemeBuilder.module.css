@@ -2,6 +2,9 @@
   margin-bottom: 30px;
 }
 
-.Buttons button:not(:last-child) {
-  margin-right: 10px;
+.Buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }

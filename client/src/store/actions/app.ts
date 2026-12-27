@@ -1,5 +1,10 @@
 import { ActionType } from '../action-types';
-import { App, AppCategory } from '../../interfaces';
+import { App, AppCategory, AppStatusResponse } from '../../interfaces';
+
+export interface GetAppStatusesSuccessAction {
+  type: ActionType.getAppStatusesSuccess;
+  payload: AppStatusResponse;
+}
 
 export interface GetAppsAction<T> {
   type:

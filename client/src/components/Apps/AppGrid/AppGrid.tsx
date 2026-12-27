@@ -1,7 +1,9 @@
 import { lazy, Suspense, memo, useLayoutEffect, useRef } from 'react';
+import { useSelector } from 'react-redux';
 import classes from './AppGrid.module.css';
 import { Link } from 'react-router-dom';
 import { App, AppCategory } from '../../../interfaces/App';
+import { State } from '../../../store/reducers';
 
 import { AppCard } from '../AppCard/AppCard';
 import { Message } from '../../UI';
@@ -35,6 +37,12 @@ interface AppGroup {
 const AppGridComponent = (props: Props): JSX.Element => {
   const { appCategories = [], fromHomepage = false } = props;
   const containerRef = useRef<HTMLDivElement>(null);
+  const showAppStatus = useSelector(
+    (state: State) => state.config.config.showAppStatus ?? true
+  );
+  const isAuthenticated = useSelector(
+    (state: State) => state.auth.isAuthenticated
+  );
 
   useLayoutEffect(() => {
     const container = containerRef.current;
@@ -48,9 +56,9 @@ const AppGridComponent = (props: Props): JSX.Element => {
 
     // Measure every card's natural intrinsic height in a single read pass
     // without toggling DOM attributes or clearing --app-card-uniform-height.
-    // Because .AppCard is a flex row with align-items: center, its icon and
-    // details children keep their true content height even when the card is
-    // stretched to the uniform row height.
+    // Because .AppCardMain and .AppCardFooter are flex-shrink: 0 / flex: 0 0 auto
+    // inside .AppCard (flex-direction: column), their intrinsic content heights
+    // stay exact even while the card stretches to the uniform row height.
     const syncUniformHeight = (): void => {
       const cards = container.querySelectorAll<HTMLElement>(
         'a[data-app-card], a[class*="_AppCard_"]'
@@ -63,6 +71,7 @@ const AppGridComponent = (props: Props): JSX.Element => {
         (parseFloat(cs.paddingBottom) || 0) +
         (parseFloat(cs.borderTopWidth) || 0) +
         (parseFloat(cs.borderBottomWidth) || 0);
+      const rowGap = parseFloat(cs.rowGap) || 0;
 
       let maxHeight = 0;
       cards.forEach((card) => {
@@ -70,10 +79,17 @@ const AppGridComponent = (props: Props): JSX.Element => {
         const detailsEl = card.querySelector<HTMLElement>(
           '[data-app-card-details]'
         );
+        const footerEl = card.querySelector<HTMLElement>(
+          '[data-app-card-footer]'
+        );
+        const mainHeight =
+          iconEl || detailsEl
+            ? Math.max(iconEl?.offsetHeight ?? 0, detailsEl?.offsetHeight ?? 0)
+            : 0;
+        const footerHeight = footerEl ? footerEl.offsetHeight + rowGap : 0;
         const h =
           iconEl || detailsEl
-            ? Math.max(iconEl?.offsetHeight ?? 0, detailsEl?.offsetHeight ?? 0) +
-              verticalChrome
+            ? mainHeight + footerHeight + verticalChrome
             : card.offsetHeight;
         if (h > maxHeight) maxHeight = h;
       });
@@ -108,7 +124,15 @@ const AppGridComponent = (props: Props): JSX.Element => {
       if (rafId) cancelAnimationFrame(rafId);
       ro.disconnect();
     };
-  }, [props.apps, appCategories, props.searching, fromHomepage, props.sortable]);
+  }, [
+    props.apps,
+    appCategories,
+    props.searching,
+    fromHomepage,
+    props.sortable,
+    showAppStatus,
+    isAuthenticated,
+  ]);
 
   // Empty states (unchanged from the presentational version).
   if (!(props.searching || props.apps.length)) {

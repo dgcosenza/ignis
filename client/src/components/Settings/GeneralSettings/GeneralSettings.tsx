@@ -32,11 +32,26 @@ export const GeneralSettings = (): JSX.Element => {
   const effectiveRequireLogin = useSelector(
     (state: State) => state.auth.requireLogin
   );
+  const appStatusesLoaded = useSelector(
+    (state: State) => state.apps.appStatusesLoaded
+  );
+  const showAppStatusLocked = useSelector(
+    (state: State) => state.apps.appStatusesEnabledLocked
+  );
+  const statusIntervalLocked = useSelector(
+    (state: State) => state.apps.appStatusesIntervalLocked
+  );
   const categories = useSelector((state: State) => state.bookmarks.categories);
 
   const dispatch = useDispatch();
-  const { updateConfig, sortApps, sortAppCategories, sortCategories, sortBookmarks } =
-    bindActionCreators(actionCreators, dispatch);
+  const {
+    updateConfig,
+    sortApps,
+    sortAppCategories,
+    sortCategories,
+    sortBookmarks,
+    getAppStatuses,
+  } = bindActionCreators(actionCreators, dispatch);
 
   const queries = searchQueries.queries;
 
@@ -48,9 +63,19 @@ export const GeneralSettings = (): JSX.Element => {
   // Get config
   useEffect(() => {
     setFormData({
+      ...generalSettingsTemplate,
       ...config,
+      showAppStatus: config.showAppStatus ?? true,
+      statusCheckInterval: config.statusCheckInterval ?? 60,
     });
-  }, [loading]);
+  }, [loading, config]);
+
+  // Populate env-lock metadata for status settings if not fetched yet.
+  useEffect(() => {
+    if (!appStatusesLoaded) {
+      getAppStatuses();
+    }
+  }, [appStatusesLoaded]);
 
   // Form handler
   const formSubmitHandler = async (e: FormEvent) => {
@@ -154,7 +179,7 @@ export const GeneralSettings = (): JSX.Element => {
           </select>
         </InputGroup>
 
-        {/* APPS OPPENING */}
+        {/* APPS OPENING */}
         <InputGroup>
           <label htmlFor="appsSameTab">Open applications in the same tab</label>
           <select
@@ -166,6 +191,50 @@ export const GeneralSettings = (): JSX.Element => {
             <option value={1}>True</option>
             <option value={0}>False</option>
           </select>
+        </InputGroup>
+
+        {/* LIVE APP STATUS AND PING */}
+        <InputGroup>
+          <label htmlFor="showAppStatus">
+            Show live status and ping on application tiles
+          </label>
+          <select
+            id="showAppStatus"
+            name="showAppStatus"
+            disabled={showAppStatusLocked}
+            value={formData.showAppStatus ? 1 : 0}
+            onChange={(e) => inputChangeHandler(e, { isBool: true })}
+          >
+            <option value={1}>True</option>
+            <option value={0}>False</option>
+          </select>
+          <span>
+            {showAppStatusLocked
+              ? 'Enforced by the SHOW_APP_STATUS environment variable. Update your deployment configuration to change this setting.'
+              : 'Displays live Online/Offline status badges and ping latency in milliseconds on each application tile.'}
+          </span>
+        </InputGroup>
+
+        {/* STATUS CHECK INTERVAL */}
+        <InputGroup>
+          <label htmlFor="statusCheckInterval">
+            Status check interval (seconds)
+          </label>
+          <input
+            type="number"
+            id="statusCheckInterval"
+            name="statusCheckInterval"
+            min={15}
+            max={3600}
+            disabled={statusIntervalLocked}
+            value={formData.statusCheckInterval}
+            onChange={(e) => inputChangeHandler(e, { isNumber: true })}
+          />
+          <span>
+            {statusIntervalLocked
+              ? 'Enforced by the STATUS_CHECK_INTERVAL_SEC environment variable. Update your deployment configuration to change this setting.'
+              : 'How often the server probes application URLs (15 to 3600 seconds).'}
+          </span>
         </InputGroup>
 
         {/* === BOOKMARKS OPTIONS === */}

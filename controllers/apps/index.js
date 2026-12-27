@@ -6,4 +6,6 @@ module.exports = {
   reorderApps: require('./reorderApps'),
   getAllApps: require('./getAllApps'),
   syncApps: require('./syncApps'),
+  getAppsStatus: require('./getAppsStatus'),
+  refreshAppsStatus: require('./refreshAppsStatus'),
 };

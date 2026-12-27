@@ -40,6 +40,7 @@ export const configTemplate: Config = {
   useDefaults: true,
   updateUrl: '',
   showPopups: true,
+  showAppStatus: true,
   statusCheckInterval: 60,
   dashboardWidth: 75,
   appsColumns: 4,

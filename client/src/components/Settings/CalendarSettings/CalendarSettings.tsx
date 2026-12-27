@@ -173,7 +173,7 @@ export const CalendarSettings = (): JSX.Element => {
       {formData.calendars.length === 0 && (
         <>
           <SettingsHeadline text="Calendar" />
-          <p>
+          <p className={classes.EmptyText}>
             No calendars yet. Add one to show your next event in the header
             and the next few days above Applications.
           </p>
@@ -310,13 +310,15 @@ export const CalendarSettings = (): JSX.Element => {
         </>
       )}
 
-      {formData.calendars.length < MAX_CALENDARS && (
-        <Button type="button" click={addCalendar}>
-          Add calendar
-        </Button>
-      )}
+      <div className={classes.ButtonRow}>
+        {formData.calendars.length < MAX_CALENDARS && (
+          <Button type="button" click={addCalendar}>
+            Add calendar
+          </Button>
+        )}
 
-      <Button>Save changes</Button>
+        <Button>Save changes</Button>
+      </div>
     </form>
   );
 };

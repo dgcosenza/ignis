@@ -4,6 +4,7 @@ const {
   isRequireLoginLocked,
   resolveRequireLogin,
 } = require('../../utils/authConfig');
+const { resolveStatusConfig } = require('../../utils/appStatusMonitor');
 
 // Never expose secrets or login-only widgets to unauthenticated clients;
 // authenticated requests (e.g. the settings form) get the real values.
@@ -41,9 +42,15 @@ const maskConfigForViewer = (config, isAuthenticated) => {
 const getConfig = asyncWrapper(async (req, res, next) => {
   const config = await loadConfig();
   const viewerConfig = maskConfigForViewer(config, req.isAuthenticated);
-  const data = isRequireLoginLocked()
-    ? { ...viewerConfig, requireLogin: resolveRequireLogin(config) }
-    : viewerConfig;
+  const statusCfg = resolveStatusConfig(config);
+  const data = {
+    ...viewerConfig,
+    showAppStatus: statusCfg.enabled,
+    statusCheckInterval: statusCfg.intervalSec,
+    ...(isRequireLoginLocked()
+      ? { requireLogin: resolveRequireLogin(config) }
+      : {}),
+  };
 
   res.status(200).json({
     success: true,

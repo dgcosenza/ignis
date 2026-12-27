@@ -8,13 +8,13 @@
   max-height: 90vh;
   overflow-y: auto;
   position: relative;
-  padding: 48px 36px;
+  padding: 44px 20px 24px;
 }
 
 .ModalFormIcon {
   width: 40px;
   height: 40px;
-  padding: 8px;
+  padding: 9px;
   position: absolute;
   right: 10px;
   top: 10px;
@@ -37,12 +37,14 @@
 @media (min-width: 430px) {
   .ModalForm {
     width: 90%;
+    padding: 44px 30px 28px;
   }
 }
 
 @media (min-width: 800px) {
   .ModalForm {
     width: 70%;
+    padding: 48px 36px 32px;
   }
 }
 

@@ -1,10 +1,11 @@
 .InputGroup {
-  margin-bottom: 15px;
+  margin-bottom: 16px;
 }
 
 .InputGroup label,
 .InputGroup span,
 .InputGroup input,
+.InputGroup select,
 .InputGroup textarea {
   display: block;
 }
@@ -20,8 +21,24 @@
   background-color: var(--ignis-surface);
   color: var(--color-primary);
   font: inherit;
+  line-height: 1.4;
   transition: border-color 0.15s ease, background-color 0.15s ease,
     box-shadow 0.15s ease;
+}
+
+.InputGroup input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='color']),
+.InputGroup select {
+  min-height: 42px;
+}
+
+.InputGroup select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 38px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238B9AB5' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px 16px;
 }
 
 .InputGroup input::placeholder,
@@ -29,9 +46,9 @@
   color: var(--ignis-muted);
 }
 
-.InputGroup input:hover,
-.InputGroup select:hover,
-.InputGroup textarea:hover {
+.InputGroup input:hover:not(:disabled),
+.InputGroup select:hover:not(:disabled),
+.InputGroup textarea:hover:not(:disabled) {
   border-color: var(--ignis-border-hover);
 }
 
@@ -44,8 +61,16 @@
   outline: 2px solid transparent;
 }
 
+.InputGroup input:disabled,
+.InputGroup select:disabled,
+.InputGroup textarea:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
 .InputGroup span {
   font-size: 12px;
+  line-height: 1.45;
   color: var(--ignis-muted);
 }
 
@@ -56,17 +81,19 @@
 .InputGroup label {
   color: var(--color-primary);
   font-weight: 500;
+  line-height: 1.35;
 }
 
 .InputGroup textarea {
-  resize: none;
-  height: 50vh;
+  resize: vertical;
+  min-height: 220px;
+  height: 45vh;
 }
 
 .InputGroup input[type='color'] {
-  margin: 6px 0;
-  padding: 2px;
-  height: 40px;
+  margin: 8px 0;
+  padding: 3px;
+  height: 42px;
   background-color: var(--ignis-surface);
 }
 

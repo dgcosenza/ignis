@@ -163,7 +163,7 @@ export const PiholeSettings = (): JSX.Element => {
       {formData.piholes.length === 0 && (
         <>
           <SettingsHeadline text="Pi-hole" />
-          <p>
+          <p className={classes.EmptyText}>
             No Pi-holes yet. Add one to show its stats in the homescreen
             header.
           </p>
@@ -299,13 +299,15 @@ export const PiholeSettings = (): JSX.Element => {
         </>
       )}
 
-      {formData.piholes.length < MAX_PIHOLES && (
-        <Button type="button" click={addPihole}>
-          Add Pi-hole
-        </Button>
-      )}
+      <div className={classes.ButtonRow}>
+        {formData.piholes.length < MAX_PIHOLES && (
+          <Button type="button" click={addPihole}>
+            Add Pi-hole
+          </Button>
+        )}
 
-      <Button>Save changes</Button>
+        <Button>Save changes</Button>
+      </div>
     </form>
   );
 };

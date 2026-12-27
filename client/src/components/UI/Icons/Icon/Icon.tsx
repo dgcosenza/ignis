@@ -35,7 +35,7 @@ export const Icon = (props: Props): JSX.Element => {
     <MDIcon
       className={classes.Icon}
       path={iconPath}
-      color={props.color ? props.color : 'var(--color-primary)'}
+      color={props.color ? props.color : 'currentColor'}
     />
   );
 };
