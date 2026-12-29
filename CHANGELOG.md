@@ -1,3 +1,15 @@
+## [1.3.1] - 2026-12-29
+
+**Security Hardening & Zero-Alert CodeQL Baseline**
+- **Express Rate Limiting Across All API & Asset Endpoints (`middleware/rateLimit.js`, `api.js`):** Add `express-rate-limit` middleware across `/api` (300 req/min general, 120 req/min mutations), `/uploads` (600 req/min), and `/app/changelog` (300 req/min) using consistent IPv4 and IPv6 `/64` bucketing via `extractClientIp` while preserving strict SQLite WAL Argon2id failed-attempt rate limiting on `/api/auth/login` and `/api/auth/validate` (resolving 66 `js/missing-rate-limiting` CodeQL alerts with 0 new dependencies).
+- **Canonical Upload Path Containment (`utils/uploadCleanup.js`, `middleware/multer.js`):** Consolidate uploaded icon cleanup across app and bookmark controllers into a shared helper enforcing strict basename validation and canonical `data/uploads` containment checks before unlinking temporary files (resolving 4 `js/path-injection` alerts).
+- **Strong KDF Binding & Credential Logging Hygiene (`utils/passwordAuth.js`, `utils/passwordFingerprint.js`, `utils/argon2id.js`):** Upgrade legacy credential binding and runtime fallback cache key derivation from SHA-256 to `crypto.scryptSync`, clarify `bindingMaterial` naming in `passwordFingerprint`, switch length-error constant references to `MAX_INPUT_BYTES`, and omit the default password literal from startup warning logs (resolving 3 `js/insufficient-password-hash` alerts and 1 `js/clear-text-logging` alert).
+- **Docker Sync ReDoS & SSRF Hardening (`controllers/apps/docker/useDocker.js`, `controllers/config/updateConfig.js`, `utils/backup/validate.js`, `utils/backup/restore.js`):** Replace backtracking trailing-slash regexes with linear-time `stripTrailingSlashes`, enforce strict `dockerHost` URL/host/port/metadata validation (blocking credentials, paths, query strings, fragments, and cloud metadata IPs), disable HTTP redirects on Docker TCP fetches, and invalidate config cache cleanly on write (resolving 2 `js/polynomial-redos` alerts and 1 `js/request-forgery` alert).
+- **Client Redirect Validation & Helmet CSP Hardening (`client/src/utility/redirectUrl.ts`, `api.js`):** Add `sanitizeRedirectUrl` enforcing strict relative-path and `http:`/`https:` URL navigation (blocking `javascript:`, `data:`, and protocol-relative `//` URLs), and keep Helmet `contentSecurityPolicy` enabled unconditionally while preserving the documented `CSP=off` escape hatch via post-Helmet header removal (resolving 1 `js/xss-through-dom` alert and 1 `js/insecure-helmet-configuration` alert).
+- **OpenSSF Best Practices Passing Badge (`#18974`) & Regression Tests (`test/codeqlSecurity.test.js`):** Register `dgcosenza/ignis` at 100% Passing on OpenSSF Best Practices and expand automated server test coverage to 352 passing tests with 0 open CodeQL alerts and 0 npm audit vulnerabilities.
+
+---
+
 ## [1.3.0] - 2026-12-27
 
 **Native OpenSSL RFC 9106 Argon2id Authentication & Persistent SQLite Auth State**

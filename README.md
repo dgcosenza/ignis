@@ -3,6 +3,7 @@
 **Self-hosted startpage and categorized application dashboard**, forked from [`AlexStapleton/Flame-Revamped`](https://github.com/AlexStapleton/Flame-Revamped) (based on [`pawelmalak/flame`](https://github.com/pawelmalak/flame)) and maintained by **Daniel G. Cosenza from FNX Labs**.
 
 [![CI](https://github.com/dgcosenza/ignis/actions/workflows/ci.yml/badge.svg)](https://github.com/dgcosenza/ignis/actions/workflows/ci.yml)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18974/badge)](https://www.bestpractices.dev/projects/18974)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Container Image](https://img.shields.io/badge/Docker-dgcosenza%2Fignis-2496ED?logo=docker&logoColor=white)](https://github.com/dgcosenza/ignis-docker)
 
