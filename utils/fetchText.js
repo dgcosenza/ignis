@@ -1,3 +1,5 @@
+const { assertSafeTargetUrl } = require('./ssrfGuard');
+
 const MAX_REDIRECTS = 5;
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
@@ -28,9 +30,10 @@ const assertAllowedProtocol = (url, allowHttp) => {
 // body passes maxBytes.
 const fetchText = async (
   url,
-  { timeoutMs = 5000, maxBytes = 256 * 1024, allowHttp = true } = {}
+  { timeoutMs = 5000, maxBytes = 256 * 1024, allowHttp = true, lookup } = {}
 ) => {
   let currentUrl = assertAllowedProtocol(url, allowHttp).href;
+  await assertSafeTargetUrl(currentUrl, lookup ? { lookup } : undefined);
   const deadline = Date.now() + timeoutMs;
 
   let res;
@@ -59,6 +62,7 @@ const fetchText = async (
       const nextUrl = new URL(location, currentUrl).href;
       // Prevent HTTPS -> HTTP downgrade (or non-HTTP schemes) when allowHttp is false.
       assertAllowedProtocol(nextUrl, allowHttp);
+      await assertSafeTargetUrl(nextUrl, lookup ? { lookup } : undefined);
       currentUrl = nextUrl;
       continue;
     }

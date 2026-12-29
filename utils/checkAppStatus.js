@@ -1,3 +1,8 @@
+const {
+  isBlockedMetadataHostname,
+  assertSafeTargetUrl,
+} = require('./ssrfGuard');
+
 // Map a probe outcome to a status string. Pure + unit-testable (no network).
 const mapResult = (probe) => (probe && probe.ok ? 'online' : 'offline');
 
@@ -17,17 +22,23 @@ const NON_RETRYABLE_CODES = new Set([
   'EHOSTUNREACH',
   'ENETUNREACH',
   'ERR_INVALID_URL',
+  'ERR_SSRF_BLOCKED',
 ]);
 
 // fetch refuses URLs with embedded credentials (http://user:pass@host). The
 // probe only needs any HTTP response (a 401 still means "up"), so drop them.
 // Only http: and https: URLs may be probed; other schemes (e.g. steam://,
-// ssh://, file://) are rejected up front.
+// ssh://, file://) and cloud metadata/link-local endpoints are rejected up front.
 const withoutCredentials = (url) => {
   const u = new URL(url);
   if (u.protocol !== 'http:' && u.protocol !== 'https:') {
     const err = new Error('Unsupported status check protocol');
     err.code = 'ERR_UNSUPPORTED_PROTOCOL';
+    throw err;
+  }
+  if (isBlockedMetadataHostname(u.hostname)) {
+    const err = new Error('Blocked status check target');
+    err.code = 'ERR_SSRF_BLOCKED';
     throw err;
   }
   u.username = '';
@@ -37,7 +48,12 @@ const withoutCredentials = (url) => {
 
 const shouldSkipGetRetry = (err) => {
   if (!err) return false;
-  if (err.code === 'ERR_UNSUPPORTED_PROTOCOL') return true;
+  if (
+    err.code === 'ERR_UNSUPPORTED_PROTOCOL' ||
+    err.code === 'ERR_SSRF_BLOCKED'
+  ) {
+    return true;
+  }
   if (NON_RETRYABLE_NAMES.has(err.name)) return true;
 
   const codes = [];
@@ -57,17 +73,18 @@ const shouldSkipGetRetry = (err) => {
 const probeOnce = async (method, targetUrl) => {
   const res = await fetch(targetUrl, {
     method,
-    redirect: 'follow',
+    redirect: 'manual',
     signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
   });
   if (res.body) await res.body.cancel();
   return { ok: true, statusCode: res.status };
 };
 
-const probe = async (url) => {
+const probe = async (url, options = {}) => {
   let targetUrl;
   try {
     targetUrl = withoutCredentials(url);
+    await assertSafeTargetUrl(targetUrl, options);
   } catch {
     return { ok: false };
   }

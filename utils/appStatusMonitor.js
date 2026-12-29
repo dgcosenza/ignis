@@ -4,6 +4,10 @@ const { performance } = require('perf_hooks');
 const App = require('../models/App');
 const loadConfig = require('./loadConfig');
 const { parseEnvBoolean } = require('./authConfig');
+const {
+  isBlockedMetadataHostname,
+  assertSafeTargetUrl,
+} = require('./ssrfGuard');
 
 const PROBE_TIMEOUT_MS = 4000;
 const PROBE_USER_AGENT = 'Ignis-StatusProbe/1.2';
@@ -86,6 +90,10 @@ const normalizeProbeUrl = (rawUrl) => {
 
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     return { ok: false, reason: 'Unsupported URL protocol' };
+  }
+
+  if (isBlockedMetadataHostname(parsed.hostname)) {
+    return { ok: false, reason: 'Blocked URL target' };
   }
 
   parsed.username = '';
@@ -220,6 +228,21 @@ const probeAppUrl = async (rawUrl, options = {}) => {
       latencyMs: null,
       checkedAt: now().toISOString(),
       reason: normalized.reason,
+    };
+  }
+
+  try {
+    await assertSafeTargetUrl(
+      normalized.url,
+      options.lookup ? { lookup: options.lookup } : undefined
+    );
+  } catch {
+    return {
+      online: false,
+      statusCode: null,
+      latencyMs: null,
+      checkedAt: now().toISOString(),
+      reason: 'Blocked URL target',
     };
   }
 
