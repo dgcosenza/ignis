@@ -17,6 +17,18 @@ let lastGlobalPruneMs = 0;
 
 // Bounded in-memory fallback used when no SQLite store is attached (e.g. unit tests).
 const memoryBuckets = new Map();
+// Synchronous per-bucket in-flight attempt counter to prevent concurrent
+// brute-force TOCTOU bypasses while Argon2id hashing is in progress.
+const inFlightBuckets = new Map();
+
+const decrementInFlight = (bucketKey) => {
+  const cur = inFlightBuckets.get(bucketKey) || 0;
+  if (cur <= 1) {
+    inFlightBuckets.delete(bucketKey);
+  } else {
+    inFlightBuckets.set(bucketKey, cur - 1);
+  }
+};
 
 // Parse an IPv6 string (including compressed "::" and trailing dotted-quad IPv4)
 // into 8 unsigned 16-bit hextets, or null if malformed.
@@ -342,10 +354,12 @@ const recordFailedAttempt = async (
 
 const clearRateLimits = () => {
   memoryBuckets.clear();
+  inFlightBuckets.clear();
 };
 
 const clearRateLimitsAsync = async () => {
   memoryBuckets.clear();
+  inFlightBuckets.clear();
   if (dbSequelize) {
     await dbSequelize.query('DELETE FROM auth_rate_limits');
   }
@@ -358,28 +372,67 @@ const createRateLimitMiddleware = ({
   message = 'Too many failed login attempts. Please try again later.',
 } = {}) => {
   return async (req, res, next) => {
+    const clientIp = extractClientIp(req);
+    const bucketKey = scope === 'login' ? clientIp : `${scope}:${clientIp}`;
+
+    // Reserve an in-flight slot synchronously BEFORE awaiting DB/Argon2id so
+    // parallel requests cannot all slip under maxAttempts before the first
+    // failed attempt is persisted.
+    const priorInFlight = inFlightBuckets.get(bucketKey) || 0;
+    if (priorInFlight >= maxAttempts) {
+      const retryAfterSec = Math.max(1, Math.ceil(windowMs / 1000));
+      res.setHeader('Retry-After', String(retryAfterSec));
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(429).json({
+        success: false,
+        error: message,
+        retryAfter: retryAfterSec,
+      });
+    }
+
+    inFlightBuckets.set(bucketKey, priorInFlight + 1);
+    let slotReleased = false;
+    const releaseSlot = () => {
+      if (slotReleased) return;
+      slotReleased = true;
+      decrementInFlight(bucketKey);
+    };
+
     try {
-      const clientIp = extractClientIp(req);
-      const bucketKey = scope === 'login' ? clientIp : `${scope}:${clientIp}`;
       const result = await checkRateLimit(bucketKey, { windowMs, maxAttempts });
 
-      if (result.limited) {
-        res.setHeader('Retry-After', String(result.retryAfterSec));
+      if (result.limited || result.count + priorInFlight >= maxAttempts) {
+        releaseSlot();
+        const retryAfterSec =
+          result.retryAfterSec > 0
+            ? result.retryAfterSec
+            : Math.max(1, Math.ceil(windowMs / 1000));
+        res.setHeader('Retry-After', String(retryAfterSec));
         res.setHeader('Cache-Control', 'no-store');
         return res.status(429).json({
           success: false,
           error: message,
-          retryAfter: result.retryAfterSec,
+          retryAfter: retryAfterSec,
         });
+      }
+
+      if (res && typeof res.once === 'function') {
+        res.once('finish', releaseSlot);
+        res.once('close', releaseSlot);
       }
 
       req.rateLimitBucket = bucketKey;
       req.recordAuthFailure = async () => {
-        await recordFailedAttempt(bucketKey, { windowMs });
+        try {
+          await recordFailedAttempt(bucketKey, { windowMs });
+        } finally {
+          releaseSlot();
+        }
       };
 
       return next();
     } catch (err) {
+      releaseSlot();
       return next(err);
     }
   };

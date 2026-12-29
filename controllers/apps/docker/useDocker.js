@@ -3,6 +3,10 @@ const http = require('node:http');
 const Logger = require('../../../utils/Logger');
 const logger = new Logger();
 const { isDangerousUrl } = require('../../../utils/urlSafety');
+const {
+  isBlockedMetadataHostname,
+  assertSafeTargetUrl,
+} = require('../../../utils/ssrfGuard');
 const loadConfig = require('../../../utils/loadConfig');
 const { safeOrderField } = require('../../../utils/ordering');
 const { computeSyncPlan } = require('../../../utils/syncDiff');
@@ -11,23 +15,6 @@ const applySyncPlan = require('../../../utils/applySyncPlan');
 const CONTAINERS_FILTER = encodeURIComponent(
   JSON.stringify({ status: ['running'] })
 );
-
-const BLOCKED_METADATA_HOSTS = new Set([
-  '169.254.169.254',
-  '169.254.170.2',
-  'metadata.google.internal',
-  'metadata',
-  'fd00:ec2::254',
-  '[fd00:ec2::254]',
-  '::ffff:169.254.169.254',
-  '[::ffff:169.254.169.254]',
-  '::ffff:a9fe:a9fe',
-  '[::ffff:a9fe:a9fe]',
-  '::ffff:169.254.170.2',
-  '[::ffff:169.254.170.2]',
-  '::ffff:a9fe:aa02',
-  '[::ffff:a9fe:aa02]',
-]);
 
 // Strip trailing '/' characters in O(n) time without backtracking regexes.
 const stripTrailingSlashes = (str) => {
@@ -94,7 +81,7 @@ const buildDockerRequest = (host) => {
   }
 
   const hostname = parsed.hostname.toLowerCase();
-  if (!hostname || BLOCKED_METADATA_HOSTS.has(hostname)) {
+  if (!hostname || isBlockedMetadataHostname(hostname)) {
     throw new Error('Blocked Docker host target');
   }
 
@@ -132,8 +119,9 @@ const MAX_DOCKER_BODY_BYTES = 10 * 1024 * 1024;
 // GET a Docker API URL and parse the JSON body. Built-in fetch can't talk to a
 // unix socket, so the local socket goes through node:http; TCP hosts use fetch.
 // Both paths enforce a hard timeout and a 10 MB body cap.
-const dockerGet = async ({ url, socketPath }) => {
+const dockerGet = async ({ url, socketPath, lookup }) => {
   if (!socketPath) {
+    await assertSafeTargetUrl(url, lookup ? { lookup } : undefined);
     const res = await fetch(url, {
       redirect: 'error',
       signal: AbortSignal.timeout(DOCKER_TIMEOUT_MS),
@@ -235,10 +223,17 @@ const useDocker = async () => {
             // Traefik 1.x
             let value = labels[label];
 
-            if (typeof value === 'string' && value.indexOf('Host') !== -1) {
-              value = value.split('Host:')[1];
-              labels['flame.url'] =
-                'https://' + value.split(',').join(';https://');
+            if (typeof value === 'string' && value.includes('Host:')) {
+              const hostPart = value.split('Host:')[1];
+              const hosts = hostPart
+                ? hostPart
+                    .split(',')
+                    .map((h) => h.trim())
+                    .filter(Boolean)
+                : [];
+              if (hosts.length > 0) {
+                labels['flame.url'] = hosts.map((h) => `https://${h}`).join(';');
+              }
             }
           } else if (/^traefik.*?\.rule/.test(label)) {
             // Traefik 2.x
@@ -284,10 +279,19 @@ const useDocker = async () => {
             continue;
           }
 
+          const rawIcon = icons[i] || 'docker';
+          const safeIcon = isDangerousUrl(rawIcon) ? 'docker' : rawIcon;
+          if (safeIcon !== rawIcon) {
+            logger.log(
+              `Ignoring unsafe icon URL for Docker app "${names[i] || names[0]}"`,
+              'WARN'
+            );
+          }
+
           dockerApps.push({
             name: names[i] || names[0],
             url: appUrl,
-            icon: icons[i] || 'docker',
+            icon: safeIcon,
           });
         }
       }

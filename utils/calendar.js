@@ -2,8 +2,14 @@ const crypto = require('crypto');
 const ICAL = require('ical.js');
 const loadConfig = require('./loadConfig');
 const Logger = require('./Logger');
+const {
+  isBlockedMetadataHostname,
+  assertSafeTargetUrl,
+} = require('./ssrfGuard');
 
 const logger = new Logger();
+const MAX_REDIRECTS = 5;
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
 // Calendar widget: reads each calendar's private iCal link (Google's "Secret
 // address in iCal format", Outlook's published ICS link, iCloud, Nextcloud, etc.)
@@ -53,6 +59,7 @@ const normalizeFeedUrl = (raw) => {
     return null;
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+  if (isBlockedMetadataHostname(url.hostname)) return null;
   return url.href;
 };
 
@@ -60,18 +67,61 @@ const normalizeFeedUrl = (raw) => {
 // conditional and an unchanged feed answers { notModified: true } without a
 // body. Otherwise { text, etag, lastModified }. Messages never include the
 // URL, because the URL is the secret.
-const fetchFeedConditional = async (url, { etag, lastModified } = {}) => {
+const fetchFeedConditional = async (url, { etag, lastModified, lookup } = {}) => {
   const headers = { Accept: 'text/calendar, */*;q=0.5' };
   if (etag) headers['If-None-Match'] = etag;
   else if (lastModified) headers['If-Modified-Since'] = lastModified;
+
+  let currentUrl;
+  try {
+    currentUrl = (await assertSafeTargetUrl(url, lookup ? { lookup } : undefined)).href;
+  } catch (err) {
+    if (err && err.code === 'ERR_SSRF_BLOCKED') {
+      throw new CalendarError('Blocked calendar host');
+    }
+    throw new CalendarError("Can't reach the calendar");
+  }
+
+  const deadline = Date.now() + REQUEST_TIMEOUT_MS;
   let res;
   try {
-    res = await fetch(url, {
-      redirect: 'follow',
-      headers,
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) {
+        throw new CalendarError('Calendar took too long to answer');
+      }
+      res = await fetch(currentUrl, {
+        redirect: 'manual',
+        headers,
+        signal: AbortSignal.timeout(remaining),
+      });
+
+      if (REDIRECT_STATUSES.has(res.status)) {
+        const location = res.headers.get('location');
+        if (res.body) await res.body.cancel().catch(() => {});
+        if (!location) {
+          throw new CalendarError(`Calendar answered with HTTP ${res.status}`);
+        }
+        if (hop === MAX_REDIRECTS) {
+          throw new CalendarError('Calendar redirected too many times');
+        }
+        const nextUrl = new URL(location, currentUrl).href;
+        try {
+          await assertSafeTargetUrl(nextUrl, lookup ? { lookup } : undefined);
+        } catch (ssrfErr) {
+          if (ssrfErr && ssrfErr.code === 'ERR_SSRF_BLOCKED') {
+            throw new CalendarError('Blocked calendar host');
+          }
+          throw new CalendarError("Can't reach the calendar");
+        }
+        currentUrl = nextUrl;
+        continue;
+      }
+
+      break;
+    }
   } catch (err) {
+    if (err instanceof CalendarError) throw err;
     if (err && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
       throw new CalendarError('Calendar took too long to answer');
     }

@@ -2,6 +2,10 @@ const http = require('node:http');
 const https = require('node:https');
 const loadConfig = require('./loadConfig');
 const Logger = require('./Logger');
+const {
+  isBlockedMetadataHostname,
+  assertSafeTargetUrl,
+} = require('./ssrfGuard');
 
 const logger = new Logger();
 
@@ -35,6 +39,7 @@ const normalizeBaseUrl = (raw) => {
     return null;
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+  if (isBlockedMetadataHostname(url.hostname)) return null;
   url.username = '';
   url.password = '';
   url.search = '';
@@ -46,9 +51,12 @@ const normalizeBaseUrl = (raw) => {
 // Minimal JSON request over node:http/https. Used instead of fetch because the
 // "skip certificate check" option (Pi-hole v6 ships a self-signed cert) needs
 // rejectUnauthorized, which fetch has no public option for.
-const requestJson = (url, { method = 'GET', headers = {}, body, insecure = false } = {}) =>
-  new Promise((resolve, reject) => {
-    const target = new URL(url);
+const requestJson = async (
+  url,
+  { method = 'GET', headers = {}, body, insecure = false, lookup } = {}
+) => {
+  const target = await assertSafeTargetUrl(url, lookup ? { lookup } : undefined);
+  return new Promise((resolve, reject) => {
     const lib = target.protocol === 'https:' ? https : http;
     const payload = body === undefined ? undefined : JSON.stringify(body);
 
@@ -95,6 +103,7 @@ const requestJson = (url, { method = 'GET', headers = {}, body, insecure = false
     if (payload) req.write(payload);
     req.end();
   });
+};
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 

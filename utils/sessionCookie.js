@@ -14,6 +14,16 @@ const isSecureRequest = (req) => {
   if (!req) return false;
   if (req.secure === true) return true;
   if (req.socket && req.socket.encrypted === true) return true;
+  // In Express requests (where req.app and boolean req.secure exist), Express
+  // already evaluated X-Forwarded-Proto strictly according to `trust proxy`.
+  // Ignore spoofed X-Forwarded-Proto headers when Express marked req insecure.
+  if (
+    req.app &&
+    typeof req.app.get === 'function' &&
+    typeof req.secure === 'boolean'
+  ) {
+    return false;
+  }
   return getForwardedProto(req) === 'https';
 };
 

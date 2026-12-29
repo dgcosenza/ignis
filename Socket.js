@@ -7,6 +7,7 @@ const {
   resolveRequireLogin,
 } = require('./utils/authConfig');
 const { getSessionCookieToken } = require('./utils/sessionCookie');
+const { parseTrustProxy } = require('./utils/trustProxy');
 const { extractBearerToken } = require('./middleware/auth');
 const {
   isSameOriginHeader,
@@ -55,10 +56,7 @@ const normalizeHost = (raw) => {
   return raw.split(',')[0].trim().toLowerCase();
 };
 
-const hasTrustedProxyEnv = () => {
-  const raw = String(process.env.TRUST_PROXY || '').trim().toLowerCase();
-  return Boolean(raw && raw !== 'false' && raw !== '0');
-};
+const hasTrustedProxyEnv = () => Boolean(parseTrustProxy(process.env.TRUST_PROXY));
 
 const isAllowedUpgradeOrigin = (req) => {
   const headers = (req && req.headers) || {};
@@ -91,21 +89,26 @@ const extractUpgradeToken = (req) => {
   return getSessionCookieToken(req);
 };
 
-const isRequireLoginActive = async () => {
+const isRequireLoginActive = async (loadConfigFn = loadConfig) => {
   const envValue = getRequireLoginEnv();
   if (envValue !== null) return envValue;
   try {
-    const config = await loadConfig();
+    const config = await loadConfigFn();
     return resolveRequireLogin(config);
   } catch {
-    return false;
+    // Fail closed if config cannot be read/parsed.
+    return true;
   }
 };
 
 class Socket {
   constructor(
     server,
-    { authTimeoutMs = AUTH_TIMEOUT_MS, maxClients = MAX_CLIENTS } = {}
+    {
+      authTimeoutMs = AUTH_TIMEOUT_MS,
+      maxClients = MAX_CLIENTS,
+      loadConfig: loadConfigFn = loadConfig,
+    } = {}
   ) {
     this.maxClients = maxClients;
 
@@ -128,7 +131,7 @@ class Socket {
           return done(true);
         }
 
-        isRequireLoginActive()
+        isRequireLoginActive(loadConfigFn)
           .then((required) => {
             if (required) {
               return done(false, 401, 'Unauthorized');

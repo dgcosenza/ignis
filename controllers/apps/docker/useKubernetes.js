@@ -56,11 +56,21 @@ const useKubernetes = async () => {
           }
           return true;
         })
-        .map((annotations) => ({
-          name: annotations['flame.pawelmalak/name'],
-          url: annotations['flame.pawelmalak/url'],
-          icon: annotations['flame.pawelmalak/icon'] || 'kubernetes',
-        }));
+        .map((annotations) => {
+          const rawIcon = annotations['flame.pawelmalak/icon'] || 'kubernetes';
+          const safeIcon = isDangerousUrl(rawIcon) ? 'kubernetes' : rawIcon;
+          if (safeIcon !== rawIcon) {
+            logger.log(
+              `Ignoring unsafe icon URL for Kubernetes app "${annotations['flame.pawelmalak/name']}"`,
+              'WARN'
+            );
+          }
+          return {
+            name: annotations['flame.pawelmalak/name'],
+            url: annotations['flame.pawelmalak/url'],
+            icon: safeIcon,
+          };
+        });
 
       // --- Sync db with discovered apps ---
       const currentApps = await App.findAll({
