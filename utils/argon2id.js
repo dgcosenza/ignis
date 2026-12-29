@@ -24,7 +24,8 @@ const MIN_SALT_LENGTH = 8;
 const MAX_SALT_LENGTH = 64;
 const MIN_TAG_LENGTH = 16;
 const MAX_TAG_LENGTH = 64;
-const MAX_PASSWORD_BYTES = 256;
+const MAX_INPUT_BYTES = 256;
+const MAX_PASSWORD_BYTES = MAX_INPUT_BYTES;
 const MAX_PHC_LENGTH = 512;
 
 // Concurrency semaphore defaults tuned for 256 MiB containers (2 * 64 MiB = 128 MiB peak).
@@ -400,6 +401,7 @@ module.exports = {
   MAX_SALT_LENGTH,
   MIN_TAG_LENGTH,
   MAX_TAG_LENGTH,
+  MAX_INPUT_BYTES,
   MAX_PASSWORD_BYTES,
   DEFAULT_MAX_CONCURRENCY,
   MIN_CONCURRENCY,

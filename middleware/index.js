@@ -7,4 +7,5 @@ module.exports = {
   requireAuth: require('./requireAuth'),
   requireBody: require('./requireBody'),
   requireLoginGate: require('./requireLoginGate'),
+  ...require('./rateLimit'),
 };

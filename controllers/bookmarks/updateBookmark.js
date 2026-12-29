@@ -1,16 +1,10 @@
-const fs = require('fs');
 const asyncWrapper = require('../../middleware/asyncWrapper');
 const ErrorResponse = require('../../utils/ErrorResponse');
 const Bookmark = require('../../models/Bookmark');
 const Category = require('../../models/Category');
 const { isDangerousUrl } = require('../../utils/urlSafety');
 const { parseStrictInteger } = require('../../utils/validateReorder');
-
-const cleanupUploadedFile = (file) => {
-  if (file && file.path) {
-    fs.promises.unlink(file.path).catch(() => {});
-  }
-};
+const { cleanupUploadedFile } = require('../../utils/uploadCleanup');
 
 const ALLOWED_BOOKMARK_FIELDS = [
   'name',

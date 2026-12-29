@@ -11,6 +11,11 @@ const {
   requireLoginGate,
   errorHandler,
 } = require('./middleware');
+const {
+  apiLimiter,
+  apiWriteLimiter,
+  uploadsLimiter,
+} = require('./middleware/rateLimit');
 const healthRoutes = require('./routes/health');
 const changelog = require('./routes/changelog');
 const version = require('./routes/version');
@@ -77,15 +82,20 @@ const cspDirectives = {
 };
 
 // Other security headers (clickjacking protection, nosniff, HSTS, etc.). COEP is
-// off to avoid blocking cross-origin icons.
+// off to avoid blocking cross-origin icons. Helmet always enforces CSP by default;
+// the documented CSP=off escape hatch strips the header only when explicitly set.
 api.use(
   helmet({
-    contentSecurityPolicy: cspDisabled
-      ? false
-      : { useDefaults: false, directives: cspDirectives },
+    contentSecurityPolicy: { useDefaults: false, directives: cspDirectives },
     crossOriginEmbedderPolicy: false,
   })
 );
+if (cspDisabled) {
+  api.use((_req, res, next) => {
+    res.removeHeader('Content-Security-Policy');
+    next();
+  });
+}
 
 // Gzip/deflate text responses (JSON API, JS/CSS bundles, icon payloads). Big win
 // on first load since the client bundle and @mdi icon data are sizable.
@@ -177,6 +187,7 @@ api.use(
 // malicious upload (e.g. an SVG/HTML file) can't execute script if navigated to
 // directly. When dashboard login is required, unauthenticated requests receive
 // 401 and authenticated responses are never stored in shared caches.
+api.use('/uploads', uploadsLimiter);
 api.use(
   '/uploads',
   auth,
@@ -200,6 +211,8 @@ api.use(
 
 // Default cache and Vary headers for API responses. Public ETag-friendly routes
 // (themes, queries, changelog, icons) override Cache-Control only for guests.
+api.use('/api', apiLimiter);
+api.use('/api', apiWriteLimiter);
 api.use('/api', (req, res, next) => {
   res.vary('Authorization-Flame');
   res.vary('Authorization');
@@ -237,6 +250,7 @@ api.use('/api/auth', require('./routes/auth'));
 api.use('/api/themes', require('./routes/themes'));
 api.use('/api/backup', require('./routes/backup'));
 api.use('/api/changelog', changelog);
+api.use('/app/changelog', apiLimiter);
 api.use('/app/changelog', auth, requireLoginGate, changelog);
 api.use('/api/version', version);
 api.use('/api/icons', require('./routes/icons'));
