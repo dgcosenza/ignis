@@ -1,3 +1,14 @@
+## [1.3.2] - 2026-12-29
+
+**Deep Security Hardening & Bug Fixes**
+- **Cloud Metadata & Link-Local SSRF Guard (`utils/ssrfGuard.js`):** Block cloud metadata endpoints (`169.254.0.0/16`, `100.100.100.200`, `192.0.0.192`, `fe80::/10`, `fd00:ec2::254`, IPv4-mapped/NAT64/6to4/IPv4-compatible IPv6 encodings, obfuscated numeric/octal/hex IPv4 literals, trailing-dot metadata FQDNs) and DNS rebinding across app status probes (`utils/checkAppStatus.js`, `utils/appStatusMonitor.js`), Docker API fetches (`controllers/apps/docker/useDocker.js`), remote version/text fetches (`utils/fetchText.js`), iCal feeds (`utils/calendar.js`, replacing `redirect: 'follow'` with validated manual hops), and Pi-hole API calls (`utils/pihole.js`) while preserving loopback and LAN self-hosted services.
+- **Concurrent Brute-Force Rate-Limit TOCTOU Fix (`utils/authRateLimit.js`):** Track per-bucket in-flight attempts synchronously before awaiting SQLite / Argon2id so parallel bursts cannot bypass `maxAttempts` prior to the first persisted failure.
+- **Icon Upload Content & Magic-Byte Validation (`middleware/multer.js`):** Enforce strict MIME-to-extension pairing, verify magic bytes for PNG/JPEG/WebP/ICO uploads, reject active/scriptable SVG payloads (scripts, event handlers, `foreignObject`, `DOCTYPE`/`ENTITY`, dangerous URIs/CSS, entity-encoded bypasses), and immediately delete rejected uploads via `cleanupUploadedFile`.
+- **Backup Import & Restore Hardening (`utils/backup/validate.js`, `utils/backup/restore.js`):** Reject prototype-pollution keys (`__proto__`, `constructor`, `prototype`), excessive nesting depth, invalid `defaultTheme`, oversized `customCss`, and malformed collection entries; enforce explicit Sequelize model column allowlists on `bulkCreate` and sanitize restored themes and search queries.
+- **Proxy Trust Consistency & Integration Fixes (`utils/trustProxy.js`, `Socket.js`, `api.js`, `utils/sessionCookie.js`, `useDocker.js`, `useKubernetes.js`):** Share strict `parseTrustProxy` between Express and WebSocket `/socket`, fail closed on `config.json` load errors in `Socket.js`, honor Express `req.secure` instead of spoofed `X-Forwarded-Proto` when `trust proxy` is disabled, fix a `TypeError` crash on Traefik 1.x `Host` labels without `:`, and sanitize discovered `flame.icon` / `flame.pawelmalak/icon` URLs.
+
+---
+
 ## [1.3.1] - 2026-12-29
 
 **Security Hardening & Zero-Alert CodeQL Baseline**
