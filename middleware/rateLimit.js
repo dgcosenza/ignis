@@ -60,8 +60,23 @@ const uploadsLimiter = rateLimit({
   handler: rateLimitHandler,
 });
 
+// Legacy /app/changelog alias limiter (dedicated instance mounted before auth).
+const changelogLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 300,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  keyGenerator: (req) => `changelog:${extractClientIp(req)}`,
+  validate: {
+    xForwardedForHeader: false,
+    keyGeneratorIpFallback: false,
+  },
+  handler: rateLimitHandler,
+});
+
 module.exports = {
   apiLimiter,
   apiWriteLimiter,
   uploadsLimiter,
+  changelogLimiter,
 };

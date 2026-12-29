@@ -210,6 +210,13 @@ test('API endpoints enforce Helmet CSP and express-rate-limit headers by default
     res.headers.get('ratelimit') || res.headers.get('ratelimit-policy'),
     'expected RateLimit header on /api routes'
   );
+
+  const cl = await fetch(`${base}/app/changelog`);
+  assert.equal(cl.status, 200);
+  assert.ok(
+    cl.headers.get('ratelimit') || cl.headers.get('ratelimit-policy'),
+    'expected RateLimit header on /app/changelog route'
+  );
 });
 
 test('passwordAuth uses scrypt binding material and never logs default plaintext password', async () => {
