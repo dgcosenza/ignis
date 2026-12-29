@@ -4,6 +4,7 @@ const ErrorResponse = require('../../utils/ErrorResponse');
 const { isAllowedOrdering } = require('../../utils/ordering');
 const { isDangerousUrl } = require('../../utils/urlSafety');
 const { isValidDefaultTheme } = require('../../utils/themesStore');
+const { isValidDockerHost } = require('../apps/docker/useDocker');
 const {
   isRequireLoginLocked,
   resolveRequireLogin,
@@ -73,6 +74,17 @@ const updateConfig = asyncWrapper(async (req, res, next) => {
     return next(new ErrorResponse('Invalid update URL scheme', 400));
   }
 
+  if ('dockerHost' in updates) {
+    if (typeof updates.dockerHost !== 'string') {
+      return next(new ErrorResponse('Invalid dockerHost value', 400));
+    }
+    const trimmedDockerHost = updates.dockerHost.trim();
+    if (trimmedDockerHost && !isValidDockerHost(trimmedDockerHost)) {
+      return next(new ErrorResponse('Invalid dockerHost value', 400));
+    }
+    updates.dockerHost = trimmedDockerHost;
+  }
+
   if ('defaultTheme' in updates) {
     if (!isValidDefaultTheme(updates.defaultTheme)) {
       return next(new ErrorResponse('Invalid defaultTheme value', 400));
@@ -125,9 +137,9 @@ const updateConfig = asyncWrapper(async (req, res, next) => {
   });
   await chmod('data/config.json', 0o600).catch(() => {});
 
-  // Keep the in-memory config cache in sync so the next read doesn't hit disk
-  // and doesn't serve a stale value.
-  loadConfig.setCache(newConfig);
+  // Invalidate the in-memory config cache so the next read reloads the
+  // persisted file cleanly from disk.
+  loadConfig.clearCache();
 
   if ('showAppStatus' in updates || 'statusCheckInterval' in updates) {
     appStatusMonitor.onConfigChanged().catch(() => {});

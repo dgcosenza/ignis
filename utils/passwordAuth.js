@@ -3,7 +3,7 @@
 const crypto = require('crypto');
 const Logger = require('./Logger');
 const {
-  MAX_PASSWORD_BYTES,
+  MAX_INPUT_BYTES,
   parseArgon2idHash,
   hashArgon2id,
 } = require('./argon2id');
@@ -25,11 +25,14 @@ let runtimeLegacyCache = {
   phcHash: null,
 };
 
+const LEGACY_BINDING_SALT = Buffer.from('ignis-legacy-binding-v1', 'utf8');
+const RUNTIME_CACHE_SALT = crypto.randomBytes(16);
+const SCRYPT_OPTIONS = { N: 16384, r: 8, p: 1 };
+
 const legacyBindingDigest = (plaintext) =>
   crypto
-    .createHash('sha256')
-    .update(`ignis-legacy-pw:${String(plaintext)}`, 'utf8')
-    .digest('base64url');
+    .scryptSync(String(plaintext), LEGACY_BINDING_SALT, 32, SCRYPT_OPTIONS)
+    .toString('base64url');
 
 const initializePasswordAuth = async (
   env = process.env,
@@ -80,9 +83,9 @@ const initializePasswordAuth = async (
     );
   }
 
-  if (Buffer.byteLength(rawPlain, 'utf8') > MAX_PASSWORD_BYTES) {
+  if (Buffer.byteLength(rawPlain, 'utf8') > MAX_INPUT_BYTES) {
     throw new Error(
-      `FATAL: PASSWORD exceeds maximum supported length (${MAX_PASSWORD_BYTES} bytes). Refusing to start.`
+      `FATAL: PASSWORD exceeds maximum supported length (${MAX_INPUT_BYTES} bytes). Refusing to start.`
     );
   }
 
@@ -93,7 +96,7 @@ const initializePasswordAuth = async (
       'WARNING'
     );
     logger.log(
-      `SECURITY WARNING: Ignis is using a default password ("${rawPlain}").`,
+      'SECURITY WARNING: Ignis is using a default password.',
       'WARNING'
     );
     logger.log(
@@ -109,7 +112,7 @@ const initializePasswordAuth = async (
   // Hash legacy plaintext once at startup with Argon2id + CSPRNG salt and
   // immediately discard the plaintext reference from env and local scope.
   const phcHash = await hashArgon2id(rawPlain);
-  const bindingMaterial = `sha256:${legacyBindingDigest(rawPlain)}`;
+  const bindingMaterial = `scrypt:${legacyBindingDigest(rawPlain)}`;
   rawPlain = '';
 
   initializedState = {
@@ -148,13 +151,12 @@ const resolveActivePasswordHash = async (env = process.env) => {
     env && typeof env.PASSWORD === 'string' ? env.PASSWORD : '';
 
   if (envPlain) {
-    if (Buffer.byteLength(envPlain, 'utf8') > MAX_PASSWORD_BYTES) {
+    if (Buffer.byteLength(envPlain, 'utf8') > MAX_INPUT_BYTES) {
       return null;
     }
     const digestHex = crypto
-      .createHash('sha256')
-      .update(envPlain, 'utf8')
-      .digest('hex');
+      .scryptSync(envPlain, RUNTIME_CACHE_SALT, 32, SCRYPT_OPTIONS)
+      .toString('hex');
 
     if (runtimeLegacyCache.digestHex !== digestHex) {
       const phcHash = await hashArgon2id(envPlain);
@@ -182,7 +184,7 @@ const getCredentialBindingMaterial = (env = process.env) => {
   const envPlain =
     env && typeof env.PASSWORD === 'string' ? env.PASSWORD : '';
   if (envPlain) {
-    return `sha256:${legacyBindingDigest(envPlain)}`;
+    return `scrypt:${legacyBindingDigest(envPlain)}`;
   }
 
   if (initializedState && initializedState.bindingMaterial) {

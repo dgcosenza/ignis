@@ -12,12 +12,40 @@ const CONTAINERS_FILTER = encodeURIComponent(
   JSON.stringify({ status: ['running'] })
 );
 
+const BLOCKED_METADATA_HOSTS = new Set([
+  '169.254.169.254',
+  '169.254.170.2',
+  'metadata.google.internal',
+  'metadata',
+  'fd00:ec2::254',
+  '[fd00:ec2::254]',
+  '::ffff:169.254.169.254',
+  '[::ffff:169.254.169.254]',
+  '::ffff:a9fe:a9fe',
+  '[::ffff:a9fe:a9fe]',
+  '::ffff:169.254.170.2',
+  '[::ffff:169.254.170.2]',
+  '::ffff:a9fe:aa02',
+  '[::ffff:a9fe:aa02]',
+]);
+
+// Strip trailing '/' characters in O(n) time without backtracking regexes.
+const stripTrailingSlashes = (str) => {
+  let end = str.length;
+  while (end > 0 && str.charCodeAt(end - 1) === 47 /* '/' */) {
+    end -= 1;
+  }
+  return end === str.length ? str : str.slice(0, end);
+};
+
 /**
  * Build the request for the Docker "list containers" endpoint.
  *
- * - No scheme and host includes 'localhost': use the local unix socket.
+ * - No scheme and host is 'localhost': use the local unix socket.
  * - No scheme otherwise: plain http://<host> (backward compatible).
- * - Explicit http:// or https:// scheme: use that base URL as-is.
+ * - Explicit http:// or https:// scheme: use that validated origin as-is.
+ * - Rejects unsupported schemes, embedded credentials, paths, query strings,
+ *   fragments, whitespace/control chars, and cloud metadata endpoints.
  */
 const buildDockerRequest = (host) => {
   const query = `/containers/json?filters=${CONTAINERS_FILTER}`;
@@ -26,24 +54,76 @@ const buildDockerRequest = (host) => {
     throw new Error('Docker host is empty');
   }
 
-  if (/^https?:\/\//i.test(trimmed)) {
-    return { url: `${trimmed.replace(/\/+$/, '')}${query}` };
+  if (/[\s\x00-\x1f\x7f]/.test(trimmed)) {
+    throw new Error('Docker host contains invalid whitespace or control characters');
   }
 
-  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)) {
+  const hasExplicitHttpScheme = /^https?:\/\//i.test(trimmed);
+  if (!hasExplicitHttpScheme && /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)) {
     throw new Error('Unsupported Docker host scheme');
   }
 
-  const base = trimmed.replace(/\/+$/, '');
+  const normalizedBase = stripTrailingSlashes(trimmed);
+  if (!normalizedBase) {
+    throw new Error('Docker host is empty');
+  }
 
-  if (base.includes('localhost')) {
+  let parsed;
+  try {
+    parsed = new URL(
+      hasExplicitHttpScheme ? normalizedBase : `http://${normalizedBase}`
+    );
+  } catch {
+    throw new Error('Invalid Docker host URL');
+  }
+
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error('Unsupported Docker host scheme');
+  }
+
+  if (parsed.username || parsed.password) {
+    throw new Error('Docker host must not contain embedded credentials');
+  }
+
+  if (parsed.search || parsed.hash) {
+    throw new Error('Docker host must not contain query parameters or fragments');
+  }
+
+  if (parsed.pathname && parsed.pathname !== '/') {
+    throw new Error('Docker host must not contain a URL path');
+  }
+
+  const hostname = parsed.hostname.toLowerCase();
+  if (!hostname || BLOCKED_METADATA_HOSTS.has(hostname)) {
+    throw new Error('Blocked Docker host target');
+  }
+
+  if (parsed.port) {
+    const portNum = Number(parsed.port);
+    if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) {
+      throw new Error('Invalid Docker host port');
+    }
+  }
+
+  const canonicalUrl = `${parsed.protocol}//${parsed.host}${query}`;
+
+  if (!hasExplicitHttpScheme && hostname === 'localhost') {
     return {
-      url: `http://${base}${query}`,
+      url: canonicalUrl,
       socketPath: '/var/run/docker.sock',
     };
   }
 
-  return { url: `http://${base}${query}` };
+  return { url: canonicalUrl };
+};
+
+const isValidDockerHost = (host) => {
+  try {
+    buildDockerRequest(host);
+    return true;
+  } catch {
+    return false;
+  }
 };
 
 const DOCKER_TIMEOUT_MS = 10000;
@@ -55,6 +135,7 @@ const MAX_DOCKER_BODY_BYTES = 10 * 1024 * 1024;
 const dockerGet = async ({ url, socketPath }) => {
   if (!socketPath) {
     const res = await fetch(url, {
+      redirect: 'error',
       signal: AbortSignal.timeout(DOCKER_TIMEOUT_MS),
     });
     if (!res.ok) {
@@ -234,6 +315,8 @@ const useDocker = async () => {
 };
 
 useDocker.buildDockerRequest = buildDockerRequest;
+useDocker.isValidDockerHost = isValidDockerHost;
+useDocker.stripTrailingSlashes = stripTrailingSlashes;
 useDocker.dockerGet = dockerGet;
 useDocker.MAX_DOCKER_BODY_BYTES = MAX_DOCKER_BODY_BYTES;
 

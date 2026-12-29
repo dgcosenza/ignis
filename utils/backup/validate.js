@@ -1,5 +1,6 @@
 const { isDangerousUrl } = require('../urlSafety');
 const { isValidThemeEntry } = require('../themesStore');
+const { isValidDockerHost } = require('../../controllers/apps/docker/useDocker');
 
 const SCHEMA_VERSION = 1;
 
@@ -33,6 +34,18 @@ const validateBackup = (obj) => {
     return {
       ok: false,
       error: 'Backup config contains an unsafe updateUrl scheme.',
+    };
+  }
+  if (
+    obj.data.config &&
+    obj.data.config.dockerHost !== undefined &&
+    obj.data.config.dockerHost !== '' &&
+    (typeof obj.data.config.dockerHost !== 'string' ||
+      !isValidDockerHost(obj.data.config.dockerHost))
+  ) {
+    return {
+      ok: false,
+      error: 'Backup config contains an invalid dockerHost.',
     };
   }
   for (const key of ['apps', 'appCategories', 'categories', 'bookmarks']) {

@@ -3,13 +3,15 @@ const path = require('path');
 const multer = require('multer');
 const ErrorResponse = require('../utils/ErrorResponse');
 
-if (!fs.existsSync('data/uploads')) {
-  fs.mkdirSync('data/uploads', { recursive: true });
+const UPLOADS_DIR = path.resolve(__dirname, '..', 'data', 'uploads');
+
+if (!fs.existsSync(UPLOADS_DIR)) {
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 }
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, './data/uploads');
+    cb(null, UPLOADS_DIR);
   },
   filename: (req, file, cb) => {
     // basename() strips any path components so a crafted originalname like

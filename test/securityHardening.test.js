@@ -455,12 +455,16 @@ test('updateTheme and updateQuery return 404 when item does not exist; deleteQue
 
 test('create/update app, bookmark, and category validate inputs, verify category, and clean uploaded files', async (t) => {
   loadConfig.setCache({ pinAppsByDefault: true, pinCategoriesByDefault: true });
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ignis-upload-cleanup-'));
+  const { UPLOADS_DIR } = require('../utils/uploadCleanup');
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  const createdFiles = [];
 
   const makeTempUpload = (name) => {
-    const p = path.join(dir, name);
+    const uniqueName = `test-cleanup-${process.pid}-${Date.now()}-${name}`;
+    const p = path.join(UPLOADS_DIR, uniqueName);
     fs.writeFileSync(p, 'icon-bytes');
-    return { path: p, filename: name };
+    createdFiles.push(p);
+    return { path: p, filename: uniqueName };
   };
 
   try {
@@ -534,7 +538,9 @@ test('create/update app, bookmark, and category validate inputs, verify category
     assert.equal(err && err.statusCode, 400);
   } finally {
     loadConfig.clearCache();
-    fs.rmSync(dir, { recursive: true, force: true });
+    for (const f of createdFiles) {
+      fs.rmSync(f, { force: true });
+    }
   }
 });
 

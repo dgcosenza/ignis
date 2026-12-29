@@ -1,4 +1,3 @@
-const fs = require('fs');
 const asyncWrapper = require('../../middleware/asyncWrapper');
 const App = require('../../models/App');
 const AppCategory = require('../../models/AppCategory');
@@ -7,12 +6,7 @@ const { isDangerousUrl } = require('../../utils/urlSafety');
 const loadConfig = require('../../utils/loadConfig');
 const runStatusChecks = require('../../utils/runStatusChecks');
 const { appStatusMonitor } = require('../../utils/appStatusMonitor');
-
-const cleanupUploadedFile = (file) => {
-  if (file && file.path) {
-    fs.promises.unlink(file.path).catch(() => {});
-  }
-};
+const { cleanupUploadedFile } = require('../../utils/uploadCleanup');
 
 const ALLOWED_APP_FIELDS = [
   'name',

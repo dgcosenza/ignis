@@ -59,7 +59,7 @@ const restoreConfig = async (importedConfig = {}) => {
   }
   for (const key of SECRET_KEYS) merged[key] = current[key];
   new File('data/config.json').write(merged, true, { mode: 0o600 });
-  loadConfig.setCache(merged);
+  loadConfig.clearCache();
 };
 
 // Replace all DB rows + file-backed sources from a validated envelope.
