@@ -15,6 +15,7 @@ const {
   apiLimiter,
   apiWriteLimiter,
   uploadsLimiter,
+  changelogLimiter,
 } = require('./middleware/rateLimit');
 const healthRoutes = require('./routes/health');
 const changelog = require('./routes/changelog');
@@ -250,7 +251,7 @@ api.use('/api/auth', require('./routes/auth'));
 api.use('/api/themes', require('./routes/themes'));
 api.use('/api/backup', require('./routes/backup'));
 api.use('/api/changelog', changelog);
-api.use('/app/changelog', apiLimiter);
+api.use('/app/changelog', changelogLimiter);
 api.use('/app/changelog', auth, requireLoginGate, changelog);
 api.use('/api/version', version);
 api.use('/api/icons', require('./routes/icons'));
