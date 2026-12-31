@@ -1,6 +1,7 @@
 ## [1.4.1] - 2026-12-31
 
-**CodeQL Zero-Alert Security Hardening**
+**Configurable Login Branding & CodeQL Zero-Alert Security Hardening**
+- **Configurable Login Page Branding (`AUTH_TITLE`, `LOGIN_TITLE`, `AUTH_SUBTITLE`):** Allow operators to customize the login page heading, subtitle, browser `<title>`, WebAuthn Relying Party name, and TOTP issuer via environment variables in `docker-compose.yml` with safe defaults (`Ignis` and `Self-Hosted Startpage`), exposed cleanly through `GET /api/auth/session`.
 - **Unbiased Recovery Code Generation (`utils/authSecurityStore.js`):** Replace modulo indexing with `crypto.randomInt` when generating single-use 2FA recovery codes to resolve CodeQL `js/biased-cryptographic-random` with 0 open security alerts.
 
 ---

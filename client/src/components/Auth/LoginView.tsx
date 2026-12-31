@@ -34,6 +34,8 @@ interface AuthSessionData {
 export const LoginView = (): JSX.Element => {
   const {
     customTitle,
+    authTitle,
+    authSubtitle,
     identifierRequired,
     mfaPending,
     mfaPasskeyCount: initialMfaPasskeys,
@@ -405,7 +407,8 @@ export const LoginView = (): JSX.Element => {
     setStep('credentials');
   };
 
-  const title = customTitle || 'Ignis';
+  const title = authTitle || customTitle || 'Ignis';
+  const subtitle = authSubtitle || 'Self-Hosted Startpage';
 
   return (
     <div className={classes.Viewport}>
@@ -455,9 +458,7 @@ export const LoginView = (): JSX.Element => {
           </div>
 
           <h1 className={classes.Title}>{title}</h1>
-          <p className={classes.Tagline}>
-            Self-hosted startpage and categorized application dashboard
-          </p>
+          <p className={classes.Tagline}>{subtitle}</p>
 
           <div className={classes.Pills}>
             <span className={`${classes.Pill} ${classes.PillCyan}`}>
@@ -1010,7 +1011,7 @@ export const LoginView = (): JSX.Element => {
         )}
 
         <p className={classes.Footer}>
-          Ignis / Argon2id / HttpOnly Session / Optional Passkey and 2FA
+          {title} / Argon2id / HttpOnly Session / Optional Passkey and 2FA
         </p>
       </main>
     </div>

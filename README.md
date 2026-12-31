@@ -61,6 +61,9 @@ services:
     environment:
       - PASSWORD_HASH_FILE=/run/secrets/password_hash
       - REQUIRE_LOGIN=true
+      # Optional login screen branding:
+      # - AUTH_TITLE=Ignis
+      # - AUTH_SUBTITLE=Self-Hosted Startpage
     secrets:
       - password_hash
     volumes:
@@ -127,6 +130,8 @@ JWT signing keys are loaded from `SESSION_SECRET_FILE`, `/run/secrets/session_se
 | `LOGIN_EMAIL` | *(unset)* | Optional login email alias (`IGNIS_EMAIL` also supported; editable in Settings -> About -> Account Security) |
 | `IGNIS_WEBAUTHN_RP_ID` | *(auto)* | Optional WebAuthn Passkey Relying Party domain override (derived automatically from sanitized request `X-Forwarded-Host` / `Host` when unset) |
 | `IGNIS_WEBAUTHN_ORIGIN` | *(auto)* | Optional comma-separated WebAuthn allowed origin override (derived automatically from sanitized request host + `https://` when unset) |
+| `AUTH_TITLE` | `Ignis` | Optional login page and browser tab title branding (`LOGIN_TITLE` alias also supported; falls back to `config.customTitle` or `Ignis`) |
+| `AUTH_SUBTITLE` | `Self-Hosted Startpage` | Optional login page subtitle branding (`LOGIN_SUBTITLE` alias also supported) |
 | `REQUIRE_LOGIN` | *(unset)* | Set to `true`/`1` to require login for the entire dashboard (locks Settings toggle), `false`/`0` to disable, or leave unset to control via `config.json` (defaults to `false`) |
 | `SHOW_APP_STATUS` | *(unset)* | Set to `true`/`1` or `false`/`0` to enforce live status + ping latency display on application tiles (locks Settings toggle), or leave unset to control via **Settings -> General -> Apps** (defaults to `true`) |
 | `STATUS_CHECK_INTERVAL_SEC` | *(unset)* | Override server-side HTTP status check interval in seconds (clamped `15` to `3600`, locks Settings input), or leave unset to control via `config.json` (defaults to `60`) |

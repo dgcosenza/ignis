@@ -13,6 +13,7 @@ const {
   getConfiguredEmailEnv,
   isValidEmail,
   normalizeEmail,
+  resolveAuthTitle,
 } = require('../../utils/authConfig');
 const { resolveActivePasswordHash } = require('../../utils/passwordAuth');
 const {
@@ -38,15 +39,13 @@ const {
 } = require('../../utils/authSecurityStore');
 
 const getDisplayTitle = async () => {
+  let config = {};
   try {
-    const config = await loadConfig();
-    if (config && typeof config.customTitle === 'string' && config.customTitle.trim()) {
-      return config.customTitle.trim();
-    }
+    config = await loadConfig();
   } catch {
-    // Fallback to default app title.
+    config = {};
   }
-  return 'Ignis';
+  return resolveAuthTitle(config);
 };
 
 const safeResolveRpId = (req) => {

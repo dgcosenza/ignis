@@ -11,6 +11,8 @@ export interface SessionBootstrapPayload {
   mfaPasskeyCount?: number;
   expiresAt: number | null;
   customTitle: string;
+  authTitle?: string;
+  authSubtitle?: string;
   theme: {
     name: string;
     colors: ThemeColors;

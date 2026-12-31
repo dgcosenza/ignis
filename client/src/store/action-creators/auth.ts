@@ -127,8 +127,9 @@ export const bootstrapSession =
         payload: session,
       });
 
-      if (session.customTitle) {
-        document.title = session.customTitle;
+      const resolvedTitle = session.authTitle || session.customTitle;
+      if (resolvedTitle) {
+        document.title = resolvedTitle;
       }
 
       if (!localStorage.theme && session.theme?.colors) {
@@ -152,6 +153,8 @@ export const bootstrapSession =
           mfaPasskeyCount: 0,
           expiresAt: null,
           customTitle: 'Ignis',
+          authTitle: 'Ignis',
+          authSubtitle: 'Self-Hosted Startpage',
           theme: {
             name: 'ignis-midnight',
             colors: { ...DEFAULT_MIDNIGHT_COLORS },

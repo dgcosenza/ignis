@@ -8,6 +8,8 @@ const {
   isRequireLoginLocked,
   resolveRequireLogin,
   isUsernameRequired,
+  resolveAuthTitle,
+  resolveAuthSubtitle,
 } = require('../../utils/authConfig');
 const {
   getEffectiveEmail,
@@ -116,10 +118,9 @@ const session = asyncWrapper(async (req, res) => {
   }
   const identifierRequired = usernameRequired || effectiveEmail.length > 0;
 
-  const customTitle =
-    typeof config.customTitle === 'string' && config.customTitle.trim()
-      ? config.customTitle.trim()
-      : 'Ignis';
+  const customTitle = resolveAuthTitle(config);
+  const authTitle = customTitle;
+  const authSubtitle = resolveAuthSubtitle();
   const theme = await resolveDisplayTheme(config.defaultTheme);
 
   const authenticated = req.isAuthenticated === true;
@@ -158,6 +159,8 @@ const session = asyncWrapper(async (req, res) => {
       ...(mfaPending ? { mfaPasskeyCount } : {}),
       expiresAt,
       customTitle,
+      authTitle,
+      authSubtitle,
       theme,
     },
   });

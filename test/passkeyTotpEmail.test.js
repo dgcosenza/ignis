@@ -142,6 +142,10 @@ after(async () => {
   delete process.env.IGNIS_EMAIL;
   delete process.env.IGNIS_WEBAUTHN_RP_ID;
   delete process.env.IGNIS_WEBAUTHN_ORIGIN;
+  delete process.env.AUTH_TITLE;
+  delete process.env.LOGIN_TITLE;
+  delete process.env.AUTH_SUBTITLE;
+  delete process.env.LOGIN_SUBTITLE;
 
   securityStore.detachSecurityStore();
   securityStore.resetMemorySecurityStore();
@@ -171,6 +175,10 @@ beforeEach(async () => {
   delete process.env.IGNIS_EMAIL;
   delete process.env.IGNIS_WEBAUTHN_RP_ID;
   delete process.env.IGNIS_WEBAUTHN_ORIGIN;
+  delete process.env.AUTH_TITLE;
+  delete process.env.LOGIN_TITLE;
+  delete process.env.AUTH_SUBTITLE;
+  delete process.env.LOGIN_SUBTITLE;
 
   passwordAuth.resetPasswordAuthState();
   tokenRevocation.clearRevocations();
@@ -773,4 +781,35 @@ test('WebAuthn passkey login options, HTTP 404 on unknown credential (Signal API
   assert.equal(delBody.data.deleted, true);
   assert.equal(delBody.data.passkeys.length, 0);
   assert.equal(delBody.data.rpId, hostHeader);
+});
+
+test('AUTH_TITLE, LOGIN_TITLE, and AUTH_SUBTITLE customize login branding with safe defaults', async () => {
+  // 1. Safe fallback when unset
+  loadConfig.setCache({ customTitle: '', defaultTheme: 'ignis-midnight' });
+  const defaultRes = await fetch(`${base}/api/auth/session`);
+  assert.equal(defaultRes.status, 200);
+  const defaultBody = await defaultRes.json();
+  assert.equal(defaultBody.data.authTitle, 'Ignis');
+  assert.equal(defaultBody.data.customTitle, 'Ignis');
+  assert.equal(defaultBody.data.authSubtitle, 'Self-Hosted Startpage');
+
+  // 2. LOGIN_TITLE alias works when AUTH_TITLE is unset
+  process.env.LOGIN_TITLE = '  Ops Portal\t ';
+  process.env.LOGIN_SUBTITLE = 'Internal Workspace';
+  const aliasRes = await fetch(`${base}/api/auth/session`);
+  assert.equal(aliasRes.status, 200);
+  const aliasBody = await aliasRes.json();
+  assert.equal(aliasBody.data.authTitle, 'Ops Portal');
+  assert.equal(aliasBody.data.customTitle, 'Ops Portal');
+  assert.equal(aliasBody.data.authSubtitle, 'Internal Workspace');
+
+  // 3. AUTH_TITLE and AUTH_SUBTITLE take precedence over LOGIN_* aliases and strip control chars
+  process.env.AUTH_TITLE = 'Custom\nControl\rBrand';
+  process.env.AUTH_SUBTITLE = 'Private Self-Hosted Dashboard';
+  const customRes = await fetch(`${base}/api/auth/session`);
+  assert.equal(customRes.status, 200);
+  const customBody = await customRes.json();
+  assert.equal(customBody.data.authTitle, 'Custom Control Brand');
+  assert.equal(customBody.data.customTitle, 'Custom Control Brand');
+  assert.equal(customBody.data.authSubtitle, 'Private Self-Hosted Dashboard');
 });

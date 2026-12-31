@@ -15,6 +15,8 @@ interface AuthState {
   mfaPending: boolean;
   mfaPasskeyCount: number;
   customTitle: string;
+  authTitle: string;
+  authSubtitle: string;
   sessionTheme: {
     name: string;
     colors: ThemeColors;
@@ -33,6 +35,8 @@ const initialState: AuthState = {
   mfaPending: false,
   mfaPasskeyCount: 0,
   customTitle: 'Ignis',
+  authTitle: 'Ignis',
+  authSubtitle: 'Self-Hosted Startpage',
   sessionTheme: {
     name: 'ignis-midnight',
     colors: { ...DEFAULT_MIDNIGHT_COLORS },
@@ -57,7 +61,12 @@ export const authReducer = (
         ),
         mfaPending: Boolean(action.payload.mfaPending),
         mfaPasskeyCount: action.payload.mfaPasskeyCount ?? 0,
-        customTitle: action.payload.customTitle || 'Ignis',
+        customTitle:
+          action.payload.authTitle || action.payload.customTitle || 'Ignis',
+        authTitle:
+          action.payload.authTitle || action.payload.customTitle || 'Ignis',
+        authSubtitle:
+          action.payload.authSubtitle || 'Self-Hosted Startpage',
         sessionTheme: action.payload.theme,
         checking: false,
         sessionReady: true,
