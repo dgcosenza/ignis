@@ -97,10 +97,9 @@ const generateRecoveryCodes = () => {
   const codes = [];
   const hashes = [];
   for (let i = 0; i < RECOVERY_CODE_COUNT; i += 1) {
-    const bytes = crypto.randomBytes(8);
     let raw = '';
     for (let j = 0; j < 8; j += 1) {
-      raw += alphabet[bytes[j] % alphabet.length];
+      raw += alphabet[crypto.randomInt(0, alphabet.length)];
     }
     const formatted = `${raw.slice(0, 4)}-${raw.slice(4, 8)}`;
     codes.push(formatted);
