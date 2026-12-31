@@ -225,6 +225,12 @@ test('sessionCookie parses cookies and selects __Host-ignis_session on HTTPS', (
 test('REQUIRE_LOGIN=true enforces 401 on all private APIs and /uploads while keeping /health, /robots.txt, and /api/auth/session 200', async () => {
   process.env.REQUIRE_LOGIN = 'true';
 
+  const configFile = path.join(__dirname, '..', 'data', 'config.json');
+  if (!fs.existsSync(configFile)) {
+    await initConfig();
+    createdDataConfig = true;
+  }
+
   const health = await fetch(`${base}/health`);
   assert.equal(health.status, 200);
   const healthBody = await health.json();
@@ -658,7 +664,12 @@ test('client auth source never writes session tokens to localStorage and contain
     'client/src/store/reducers/auth.ts',
     'client/src/components/Auth/LoginView.tsx',
     'client/src/components/Auth/LoginView.module.css',
+    'client/src/utility/webauthn.ts',
     'client/src/components/Settings/AppDetails/AuthForm/AuthForm.tsx',
+    'client/src/components/Settings/AppDetails/AccountSecurity/AccountSecurity.tsx',
+    'client/src/components/Settings/AppDetails/AccountSecurity/AccountSecurity.module.css',
+    'client/src/components/UI/BackToTop/BackToTop.tsx',
+    'client/src/components/UI/BackToTop/BackToTop.module.css',
     'client/src/components/Settings/GeneralSettings/GeneralSettings.tsx',
     'client/src/components/Home/Header/Header.tsx',
   ];

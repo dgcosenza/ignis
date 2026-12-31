@@ -1,0 +1,370 @@
+.Card {
+  margin-top: 24px;
+  padding: 20px;
+  border-radius: 12px;
+  background-color: var(--ignis-surface);
+  border: 1px solid var(--ignis-border);
+  box-shadow: var(--ignis-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.Header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--ignis-border);
+}
+
+.HeaderTitle {
+  color: var(--color-primary);
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.HeaderSubtitle {
+  color: var(--ignis-muted);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.StatusBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-family: var(--ignis-font-mono);
+  border: 1px solid var(--ignis-border);
+  background-color: var(--ignis-surface-2);
+  color: var(--ignis-muted);
+}
+
+.StatusBadgeEnabled {
+  color: var(--ignis-status-online-fg);
+  background-color: var(--ignis-status-online-bg);
+  border-color: var(--ignis-status-online-fg);
+}
+
+.Notice {
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  border: 1px solid var(--ignis-border);
+  background-color: var(--color-background);
+}
+
+.NoticeOk {
+  border-color: var(--ignis-ok-fg);
+  color: var(--ignis-ok-fg);
+}
+
+.NoticeErr {
+  border-color: var(--ignis-fail-fg);
+  color: var(--ignis-fail-fg);
+}
+
+.Grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 900px) {
+  .Grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.Panel {
+  padding: 16px;
+  border-radius: 10px;
+  background-color: var(--color-background);
+  border: 1px solid var(--ignis-border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.PanelTitle {
+  color: var(--color-primary);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.PanelHint {
+  color: var(--ignis-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.MetaLine {
+  color: var(--ignis-muted);
+  font-size: 0.78rem;
+  font-family: var(--ignis-font-mono);
+}
+
+.MetaLine strong {
+  color: var(--color-primary);
+}
+
+.Form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.Input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--ignis-border);
+  background-color: var(--ignis-surface);
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.Input:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--ignis-accent-glow);
+  outline: none;
+}
+
+.MonoInput {
+  font-family: var(--ignis-font-mono);
+  letter-spacing: 0.06em;
+}
+
+.PrimaryButton,
+.SecondaryButton,
+.DangerButton {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: filter 0.15s ease, background-color 0.15s ease,
+    border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.PrimaryButton {
+  border: 1px solid transparent;
+  background-color: var(--color-accent);
+  color: var(--ignis-on-accent);
+}
+
+.PrimaryButton:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.SecondaryButton {
+  border: 1px solid var(--ignis-border);
+  background-color: var(--ignis-surface);
+  color: var(--color-primary);
+}
+
+.SecondaryButton:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  background-color: var(--ignis-surface-2);
+}
+
+.DangerButton {
+  border: 1px solid var(--ignis-fail-fg);
+  background-color: transparent;
+  color: var(--ignis-fail-fg);
+}
+
+.DangerButton:hover:not(:disabled) {
+  background-color: var(--ignis-fail-fg);
+  color: #ffffff;
+}
+
+.PrimaryButton:disabled,
+.SecondaryButton:disabled,
+.DangerButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.PasskeyList {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.PasskeyItem {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background-color: var(--ignis-surface);
+  border: 1px solid var(--ignis-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.PasskeyRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.PasskeyInfo {
+  min-width: 0;
+  flex: 1;
+}
+
+.PasskeyName {
+  color: var(--color-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.PasskeyDates {
+  margin-top: 2px;
+  color: var(--ignis-muted);
+  font-size: 0.72rem;
+  font-family: var(--ignis-font-mono);
+}
+
+.PasskeyActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.SmallButton {
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--ignis-border);
+  background-color: var(--color-background);
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.SmallButton:hover {
+  border-color: var(--color-accent);
+}
+
+.SmallDangerButton {
+  border-color: var(--ignis-fail-fg);
+  color: var(--ignis-fail-fg);
+}
+
+.SmallDangerButton:hover {
+  background-color: var(--ignis-fail-fg);
+  color: #ffffff;
+}
+
+.InlineRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.InlineRow .Input {
+  flex: 1;
+  min-width: 0;
+}
+
+.QrWrap {
+  display: flex;
+  justify-content: center;
+  padding: 10px;
+  border-radius: 10px;
+  background-color: #ffffff;
+  border: 1px solid var(--ignis-border);
+}
+
+.QrImage {
+  display: block;
+  width: 176px;
+  height: 176px;
+}
+
+.SecretBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.SecretCode {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ignis-border);
+  background-color: var(--ignis-surface);
+  color: var(--color-accent);
+  font-family: var(--ignis-font-mono);
+  font-size: 0.75rem;
+  word-break: break-all;
+}
+
+.RecoveryBox {
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--color-accent);
+  background-color: var(--ignis-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.RecoveryHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.RecoveryGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.RecoveryCode {
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--ignis-border);
+  background-color: var(--color-background);
+  color: var(--color-primary);
+  text-align: center;
+  font-family: var(--ignis-font-mono);
+  font-size: 0.78rem;
+}
+
+.Divider {
+  border: none;
+  border-top: 1px solid var(--ignis-border);
+  margin: 4px 0;
+}

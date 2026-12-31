@@ -3,6 +3,7 @@
 const asyncWrapper = require('../../middleware/asyncWrapper');
 const { clearSessionCookie } = require('../../utils/sessionCookie');
 const { revokeTokenAsync } = require('../../utils/tokenRevocation');
+const { deleteMfaPending } = require('../../utils/authSecurityStore');
 const Sockets = require('../../Sockets');
 
 // @desc      Logout user, clear session cookie, and persist revocation to SQLite
@@ -11,6 +12,12 @@ const Sockets = require('../../Sockets');
 const logout = asyncWrapper(async (req, res) => {
   if (req.authToken) {
     await revokeTokenAsync(req.authToken, req.authPayload);
+  }
+  if (req.isMfaPending && req.mfaAuthToken) {
+    await revokeTokenAsync(req.mfaAuthToken, req.mfaAuthPayload);
+    if (req.mfaAuthPayload && req.mfaAuthPayload.jti) {
+      await deleteMfaPending(req.mfaAuthPayload.jti);
+    }
   }
 
   const weatherSocket = Sockets.getSocket('weather');

@@ -11,6 +11,7 @@ import { bindActionCreators } from 'redux';
 // Other
 import { checkVersion, VersionStatus, applyAuth } from '../../../utility';
 import { AuthForm } from './AuthForm/AuthForm';
+import { AccountSecurity } from './AccountSecurity/AccountSecurity';
 import { AppDetailsForm } from '../../../interfaces';
 
 type LocalAppInfo = { name?: string | null; version?: string | null; owner?: string; repo?: string; branches?: { stable?: string; dev?: string }; };
@@ -300,6 +301,7 @@ export const AppDetails = (): JSX.Element => {
 
       {isAuthenticated && (
         <Fragment>
+          <AccountSecurity />
           <hr className={classes.separator} />
           <form onSubmit={formSubmitHandler}>
             <div className={classes.gridContainer}>

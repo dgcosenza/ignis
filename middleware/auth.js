@@ -39,6 +39,8 @@ const auth = (req, res, next) => {
 
   let tokenIsValid = false;
   let payload = null;
+  let mfaPending = false;
+  let mfaPayload = null;
 
   if (token) {
     try {
@@ -47,6 +49,16 @@ const auth = (req, res, next) => {
     } catch {
       tokenIsValid = false;
       payload = null;
+      try {
+        const pending = verifyToken(token, { allowMfaPending: true });
+        if (pending && pending.mfaPending === true) {
+          mfaPending = true;
+          mfaPayload = pending;
+        }
+      } catch {
+        mfaPending = false;
+        mfaPayload = null;
+      }
     }
   }
 
@@ -54,6 +66,10 @@ const auth = (req, res, next) => {
   req.authSource = tokenIsValid ? source : null;
   req.authToken = tokenIsValid ? token : null;
   req.authPayload = tokenIsValid ? payload : null;
+  req.isMfaPending = mfaPending;
+  req.mfaAuthSource = mfaPending ? source : null;
+  req.mfaAuthToken = mfaPending ? token : null;
+  req.mfaAuthPayload = mfaPending ? mfaPayload : null;
 
   next();
 };

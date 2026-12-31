@@ -1,5 +1,6 @@
 // React
 import { useState, useEffect, FormEvent, ChangeEvent, Fragment } from 'react';
+import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 
 // Typescript
@@ -157,7 +158,9 @@ export const GeneralSettings = (): JSX.Element => {
           <span>
             {requireLoginLocked
               ? 'Enforced by the REQUIRE_LOGIN environment variable. Update your deployment configuration to change this setting.'
-              : 'When enabled, visitors must sign in before viewing apps, bookmarks, categories, or settings.'}
+              : 'When enabled, visitors must sign in before viewing apps, bookmarks, categories, or settings.'}{' '}
+            Configure email alias, Passkeys, and optional 2FA TOTP under{' '}
+            <Link to="/settings/details">Settings / About / Account Security</Link>.
           </span>
         </InputGroup>
 

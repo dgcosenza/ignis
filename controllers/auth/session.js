@@ -9,6 +9,11 @@ const {
   resolveRequireLogin,
   isUsernameRequired,
 } = require('../../utils/authConfig');
+const {
+  getEffectiveEmail,
+  getMfaPending,
+  listPasskeys,
+} = require('../../utils/authSecurityStore');
 
 const DEFAULT_THEME = {
   name: 'ignis-midnight',
@@ -63,10 +68,16 @@ const resolveDisplayTheme = async (defaultTheme) => {
 
   const byName =
     catalog.find(
-      (t) => t && typeof t.name === 'string' && t.name.toLowerCase() === raw.toLowerCase()
+      (t) =>
+        t &&
+        typeof t.name === 'string' &&
+        t.name.toLowerCase() === raw.toLowerCase()
     ) ||
     builtins.find(
-      (t) => t && typeof t.name === 'string' && t.name.toLowerCase() === raw.toLowerCase()
+      (t) =>
+        t &&
+        typeof t.name === 'string' &&
+        t.name.toLowerCase() === raw.toLowerCase()
     );
 
   if (byName && byName.colors) {
@@ -97,6 +108,14 @@ const session = asyncWrapper(async (req, res) => {
   const requireLogin = resolveRequireLogin(config);
   const requireLoginLocked = isRequireLoginLocked();
   const usernameRequired = isUsernameRequired();
+  let effectiveEmail = '';
+  try {
+    effectiveEmail = await getEffectiveEmail();
+  } catch {
+    effectiveEmail = '';
+  }
+  const identifierRequired = usernameRequired || effectiveEmail.length > 0;
+
   const customTitle =
     typeof config.customTitle === 'string' && config.customTitle.trim()
       ? config.customTitle.trim()
@@ -111,6 +130,21 @@ const session = asyncWrapper(async (req, res) => {
       ? req.authPayload.exp
       : null;
 
+  let mfaPending = false;
+  let mfaPasskeyCount = 0;
+  if (!authenticated && req.isMfaPending && req.mfaAuthPayload?.jti) {
+    try {
+      const pendingRec = await getMfaPending(req.mfaAuthPayload.jti);
+      if (pendingRec) {
+        mfaPending = true;
+        const passkeys = await listPasskeys();
+        mfaPasskeyCount = passkeys.length;
+      }
+    } catch {
+      mfaPending = false;
+    }
+  }
+
   res.setHeader('Cache-Control', 'no-store');
   res.status(200).json({
     success: true,
@@ -119,6 +153,9 @@ const session = asyncWrapper(async (req, res) => {
       requireLogin,
       requireLoginLocked,
       usernameRequired,
+      identifierRequired,
+      mfaPending,
+      ...(mfaPending ? { mfaPasskeyCount } : {}),
       expiresAt,
       customTitle,
       theme,

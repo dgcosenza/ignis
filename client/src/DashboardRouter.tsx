@@ -5,6 +5,7 @@ import { State } from './store/reducers';
 import { checkVersion } from './utility';
 import { Home } from './components/Home/Home';
 import { NotificationCenter } from './components/NotificationCenter/NotificationCenter';
+import { BackToTop } from './components/UI/BackToTop/BackToTop';
 import { Spinner } from './components/UI/Spinner/Spinner';
 import { ProtectedRoute } from './components/Routing/ProtectedRoute';
 import { useAppStatuses } from './hooks/useAppStatuses';
@@ -69,6 +70,7 @@ export const DashboardRouter = (): JSX.Element => {
         </Suspense>
       </BrowserRouter>
       <NotificationCenter />
+      <BackToTop />
     </>
   );
 };

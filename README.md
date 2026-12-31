@@ -20,7 +20,7 @@
   - Reads both legacy `data/.secret` and `data/secret.key` (creating `data/.secret` with mode `0600` on fresh installs).
   - Supports `PASSWORD`, `PASSWORD_FILE`, `SECRET`, `SECRET_FILE`, and `/run/secrets/*` Docker secrets before startup validation.
   - Accepts existing Flame JSON backups (`flameBackup: true`) and Docker/Kubernetes `flame.*` auto-discovery labels.
-- **Optional Dashboard Login (`REQUIRE_LOGIN`):** Protect the entire dashboard, private APIs, uploaded icons, and live weather WebSocket behind a hardened login gate powered by native OpenSSL RFC 9106 Argon2id (`PASSWORD_HASH_FILE` / `PASSWORD_HASH` with zero plaintext password in container env), OOM-safe Argon2id concurrency semaphore (`ARGON2_MAX_CONCURRENCY`), constant-time anti-timing oracle verification, `HttpOnly` `SameSite=Lax` cookies (`__Host-ignis_session` over HTTPS), restart-persistent SQLite WAL `jti` revocation and IPv4 + IPv6 `/64` rate limiting, and strict `Sec-Fetch-Site` + `Origin`/`Referer` CSRF protection.
+- **Optional Dashboard Login (`REQUIRE_LOGIN`):** Protect the entire dashboard, private APIs, uploaded icons, and live weather WebSocket behind a unified Mission Control style login screen with username or email sign-in (`USERNAME` / `LOGIN_EMAIL` / editable alias), selectable session duration (`1d / 7d / 14d / 30d`, default `7d`), native OpenSSL RFC 9106 Argon2id (`PASSWORD_HASH_FILE` / `PASSWORD_HASH`), optional WebAuthn Passkeys (Conditional UI autofill + Signal API sync), optional RFC 6238 2FA TOTP (AES-256-GCM encrypted at rest, local SVG QR code, 8 single-use recovery codes, atomic replay protection, 5-attempt lockout), `HttpOnly` `SameSite=Lax` cookies (`__Host-ignis_session` over HTTPS), restart-persistent SQLite WAL `jti` revocation and IPv4 + IPv6 `/64` rate limiting, and strict `Sec-Fetch-Site` + `Origin`/`Referer` CSRF protection.
 - **Security-First Engineering:**
   - Strict field allowlists on application, category, and bookmark controllers to prevent mass assignment.
   - Native wall-clock-aligned timers replacing `node-schedule` (zero vulnerable transitive cron dependencies).
@@ -122,8 +122,11 @@ JWT signing keys are loaded from `SESSION_SECRET_FILE`, `/run/secrets/session_se
 | `PASSWORD` | *(legacy)* | Legacy plaintext admin password (hashed once with Argon2id on startup and cleared from `process.env`) |
 | `PASSWORD_FILE` | *(legacy)* | Path to a file containing the legacy plaintext admin password |
 | `ARGON2_MAX_CONCURRENCY` | `2` | Max concurrent Argon2id verifications (clamped `1..8`; prevents OOM under brute-force floods) |
-| `USERNAME` | *(unset)* | Optional admin username; when set, login requires matching username + password |
+| `USERNAME` | *(unset)* | Optional admin username; when set, login requires matching username or configured email + password |
 | `USERNAME_FILE` | *(unset)* | Path to a file containing the optional admin username |
+| `LOGIN_EMAIL` | *(unset)* | Optional login email alias (`IGNIS_EMAIL` also supported; editable in Settings -> About -> Account Security) |
+| `IGNIS_WEBAUTHN_RP_ID` | *(auto)* | Optional WebAuthn Passkey Relying Party domain override (derived automatically from sanitized request `X-Forwarded-Host` / `Host` when unset) |
+| `IGNIS_WEBAUTHN_ORIGIN` | *(auto)* | Optional comma-separated WebAuthn allowed origin override (derived automatically from sanitized request host + `https://` when unset) |
 | `REQUIRE_LOGIN` | *(unset)* | Set to `true`/`1` to require login for the entire dashboard (locks Settings toggle), `false`/`0` to disable, or leave unset to control via `config.json` (defaults to `false`) |
 | `SHOW_APP_STATUS` | *(unset)* | Set to `true`/`1` or `false`/`0` to enforce live status + ping latency display on application tiles (locks Settings toggle), or leave unset to control via **Settings -> General -> Apps** (defaults to `true`) |
 | `STATUS_CHECK_INTERVAL_SEC` | *(unset)* | Override server-side HTTP status check interval in seconds (clamped `15` to `3600`, locks Settings input), or leave unset to control via `config.json` (defaults to `60`) |

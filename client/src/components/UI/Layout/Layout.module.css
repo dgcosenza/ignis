@@ -1,6 +1,6 @@
 .Container {
   width: 100%;
-  padding: 20px;
+  padding: 20px 20px 80px;
   margin: 0 auto;
 }
 
@@ -34,6 +34,6 @@
     width: var(--dashboard-width, 75%);
     max-width: 100%;
     margin: 0 auto;
-    padding: 50px 0;
+    padding: 50px 0 84px;
   }
 }

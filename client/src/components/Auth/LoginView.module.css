@@ -1,27 +1,136 @@
+/* Mission Control unified login blueprint for Ignis (dark + light modes) */
+
 .Viewport {
+  --mc-bg: #060913;
+  --mc-panel: rgba(13, 20, 38, 0.78);
+  --mc-border: rgba(148, 163, 184, 0.14);
+  --mc-divider: rgba(51, 65, 85, 0.45);
+  --mc-text: #f1f5f9;
+  --mc-text-strong: #ffffff;
+  --mc-text-muted: #94a3b8;
+  --mc-label: #cbd5e1;
+  --mc-input-bg: rgba(15, 23, 42, 0.82);
+  --mc-input-border: rgba(51, 65, 85, 0.75);
+  --mc-input-placeholder: #94a3b8;
+  --mc-shadow: 0 24px 54px -16px rgba(2, 6, 23, 0.65);
+  --mc-ring-canvas: #060913;
+  --mc-grid-line: rgba(148, 163, 184, 0.055);
+  --mc-pill-cyan-bg: rgba(6, 182, 212, 0.15);
+  --mc-pill-cyan-fg: #67e8f9;
+  --mc-pill-cyan-border: rgba(6, 182, 212, 0.32);
+  --mc-pill-violet-bg: rgba(139, 92, 246, 0.15);
+  --mc-pill-violet-fg: #c4b5fd;
+  --mc-pill-violet-border: rgba(139, 92, 246, 0.32);
+  --mc-pill-emerald-bg: rgba(16, 185, 129, 0.15);
+  --mc-pill-emerald-fg: #6ee7b7;
+  --mc-pill-emerald-border: rgba(16, 185, 129, 0.32);
+  --mc-passkey-bg: rgba(15, 23, 42, 0.82);
+  --mc-passkey-fg: #67e8f9;
+  --mc-passkey-border: rgba(6, 182, 212, 0.36);
+  --mc-alert-bg: rgba(244, 63, 94, 0.12);
+  --mc-alert-border: rgba(244, 63, 94, 0.34);
+  --mc-alert-fg: #fda4af;
+  --mc-title-grad: linear-gradient(90deg, #22d3ee 0%, #60a5fa 50%, #818cf8 100%);
+  --mc-lock-fg: #22d3ee;
+
   min-height: 100dvh;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px 16px;
-  background-color: var(--color-background);
-  background-image: radial-gradient(
-    ellipse 70% 50% at 50% 0%,
-    var(--ignis-accent-soft),
-    transparent 70%
-  );
-  overflow-x: clip;
+  position: relative;
+  overflow: hidden;
+  color: var(--mc-text);
+  background-color: var(--mc-bg);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 15% -10%, rgba(6, 182, 212, 0.15), transparent 55%),
+    radial-gradient(ellipse 65% 45% at 88% 0%, rgba(99, 102, 241, 0.15), transparent 55%),
+    radial-gradient(ellipse 50% 40% at 50% 100%, rgba(16, 185, 129, 0.08), transparent 60%);
 }
 
-.Card {
+:global(:root[data-theme-mode='light']) .Viewport {
+  --mc-bg: #f1f5f9;
+  --mc-panel: rgba(255, 255, 255, 0.88);
+  --mc-border: rgba(15, 23, 42, 0.1);
+  --mc-divider: rgba(203, 213, 225, 0.85);
+  --mc-text: #0f172a;
+  --mc-text-strong: #0f172a;
+  --mc-text-muted: #475569;
+  --mc-label: #334155;
+  --mc-input-bg: #f1f5f9;
+  --mc-input-border: #cbd5e1;
+  --mc-input-placeholder: #64748b;
+  --mc-shadow: 0 18px 42px -14px rgba(15, 23, 42, 0.15);
+  --mc-ring-canvas: #f1f5f9;
+  --mc-grid-line: rgba(15, 23, 42, 0.045);
+  --mc-pill-cyan-fg: #155e75;
+  --mc-pill-violet-fg: #5b21b6;
+  --mc-pill-emerald-fg: #065f46;
+  --mc-passkey-bg: rgba(241, 245, 249, 0.92);
+  --mc-passkey-fg: #0f172a;
+  --mc-passkey-border: #cbd5e1;
+  --mc-alert-bg: rgba(244, 63, 94, 0.09);
+  --mc-alert-border: rgba(244, 63, 94, 0.32);
+  --mc-alert-fg: #be123c;
+  --mc-title-grad: linear-gradient(90deg, #0891b2 0%, #2563eb 50%, #4f46e5 100%);
+  --mc-lock-fg: #0e7490;
+
+  background-image:
+    radial-gradient(ellipse 80% 50% at 15% -10%, rgba(6, 182, 212, 0.09), transparent 55%),
+    radial-gradient(ellipse 65% 45% at 88% 0%, rgba(99, 102, 241, 0.09), transparent 55%);
+}
+
+.GridOverlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-size: 36px 36px;
+  background-image:
+    linear-gradient(to right, var(--mc-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--mc-grid-line) 1px, transparent 1px);
+}
+
+.OrbTopLeft,
+.OrbBottomRight {
+  position: absolute;
+  width: 384px;
+  height: 384px;
+  border-radius: 9999px;
+  pointer-events: none;
+  filter: blur(64px);
+  animation: pulseSoft 3.6s ease-in-out infinite;
+}
+
+.OrbTopLeft {
+  top: -96px;
+  left: -96px;
+  background: rgba(6, 182, 212, 0.2);
+}
+
+.OrbBottomRight {
+  bottom: -96px;
+  right: -96px;
+  background: rgba(99, 102, 241, 0.2);
+}
+
+@keyframes pulseSoft {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+.Main {
   width: 100%;
-  max-width: 420px;
-  background-color: var(--ignis-surface);
-  border: 1px solid var(--ignis-border);
-  border-radius: 16px;
-  padding: 36px 32px;
-  box-shadow: var(--ignis-shadow);
+  max-width: 448px;
+  position: relative;
+  z-index: 10;
 }
 
 .Brand {
@@ -29,120 +138,281 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  margin-bottom: 28px;
+  margin-bottom: 26px;
 }
 
-.LogoBadge {
-  width: 54px;
-  height: 54px;
-  border-radius: 14px;
-  background-color: var(--ignis-accent-soft);
-  border: 1px solid var(--ignis-border);
-  color: var(--color-accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.EmblemWrap {
+  position: relative;
   margin-bottom: 16px;
 }
 
-.FlameIcon {
-  display: block;
+.EmblemOuter {
+  width: 80px;
+  height: 80px;
+  border-radius: 18px;
+  padding: 2px;
+  background: linear-gradient(135deg, #06b6d4 0%, #2563eb 52%, #4f46e5 100%);
+  box-shadow: 0 20px 36px -10px rgba(6, 182, 212, 0.34);
+}
+
+.EmblemInner {
+  width: 100%;
+  height: 100%;
+  border-radius: 16px;
+  background: rgba(2, 6, 23, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #22d3ee;
+}
+
+.EmblemSparkle {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #10b981;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 4px var(--mc-ring-canvas);
 }
 
 .Title {
-  color: var(--color-primary);
-  font-size: 1.75rem;
+  font-size: 1.875rem;
   font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  margin-bottom: 6px;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
+  background: var(--mc-title-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
   max-width: 100%;
   overflow-wrap: anywhere;
 }
 
-.Subtitle {
-  color: var(--color-primary);
-  color: color-mix(in srgb, var(--color-primary) 82%, var(--ignis-muted) 18%);
-  font-size: 0.9375rem;
+.Tagline {
+  margin-top: 6px;
+  font-size: 0.875rem;
+  color: var(--mc-text-muted);
   line-height: 1.45;
 }
 
-.Form {
+.Pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.Pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  border: 1px solid transparent;
+}
+
+.PillCyan {
+  background: var(--mc-pill-cyan-bg);
+  color: var(--mc-pill-cyan-fg);
+  border-color: var(--mc-pill-cyan-border);
+}
+
+.PillViolet {
+  background: var(--mc-pill-violet-bg);
+  color: var(--mc-pill-violet-fg);
+  border-color: var(--mc-pill-violet-border);
+}
+
+.PillEmerald {
+  background: var(--mc-pill-emerald-bg);
+  color: var(--mc-pill-emerald-fg);
+  border-color: var(--mc-pill-emerald-border);
+}
+
+.Card {
+  background: var(--mc-panel);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--mc-border);
+  border-radius: 16px;
+  padding: 26px 28px;
+  box-shadow: var(--mc-shadow);
   display: flex;
   flex-direction: column;
   gap: 18px;
 }
 
+.CardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--mc-divider);
+}
+
+.CardHeaderText {
+  min-width: 0;
+}
+
+.CardHeading {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--mc-text-strong);
+  line-height: 1.3;
+}
+
+.CardSubheading {
+  margin-top: 2px;
+  font-size: 0.75rem;
+  color: var(--mc-text-muted);
+  line-height: 1.4;
+}
+
+.CardIconBadge {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  background: linear-gradient(
+    135deg,
+    rgba(6, 182, 212, 0.2) 0%,
+    rgba(99, 102, 241, 0.2) 100%
+  );
+  border: 1px solid rgba(6, 182, 212, 0.32);
+  color: var(--mc-lock-fg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.Alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  background: var(--mc-alert-bg);
+  border: 1px solid var(--mc-alert-border);
+  color: var(--mc-alert-fg);
+}
+
+.AlertIcon {
+  flex-shrink: 0;
+}
+
+.Fields {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
 .Field {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
 }
 
 .Label {
-  color: var(--color-primary);
-  font-size: 0.875rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  line-height: 1.3;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mc-label);
+}
+
+.ControlWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.LeadingIcon {
+  position: absolute;
+  left: 14px;
+  color: var(--mc-text-muted);
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.TrailingChevron {
+  position: absolute;
+  right: 14px;
+  color: var(--mc-text-muted);
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
 }
 
 .Input,
 .Select {
   width: 100%;
-  min-height: 46px;
-  padding: 10px 14px;
-  border: 1px solid var(--ignis-border);
-  border-radius: 10px;
-  background-color: var(--color-background);
-  color: var(--color-primary);
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--mc-input-border);
+  background: var(--mc-input-bg);
+  color: var(--mc-text-strong);
   font: inherit;
-  font-size: 0.9375rem;
-  line-height: 1.4;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease,
-    background-color 0.15s ease;
+  font-size: 0.875rem;
+  padding: 0 16px 0 40px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.PasswordInput {
+  padding-right: 48px;
+}
+
+.CodeInput {
+  font-family: var(--ignis-font-mono);
+  letter-spacing: 0.08em;
 }
 
 .Select {
   appearance: none;
   -webkit-appearance: none;
   padding-right: 40px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238B9AB5' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 14px center;
-  background-size: 16px 16px;
+  cursor: pointer;
+}
+
+.Select option {
+  background: #0f172a;
+  color: #f1f5f9;
+}
+
+:global(:root[data-theme-mode='light']) .Select option {
+  background: #ffffff;
+  color: #0f172a;
 }
 
 .Input::placeholder {
-  color: var(--ignis-muted);
+  color: var(--mc-input-placeholder);
   opacity: 1;
-}
-
-.Input:hover:not(:disabled),
-.Select:hover:not(:disabled) {
-  border-color: var(--ignis-border-hover);
 }
 
 .Input:focus,
 .Select:focus {
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px var(--ignis-accent-glow);
-  outline: 2px solid transparent;
+  outline: none;
+  border-color: #06b6d4;
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.25);
 }
 
 .Input:disabled,
 .Select:disabled {
-  opacity: 0.65;
+  opacity: 0.6;
   cursor: not-allowed;
-}
-
-.PasswordWrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.PasswordInput {
-  padding-right: 48px;
 }
 
 .VisibilityButton {
@@ -151,23 +421,22 @@
   width: 44px;
   height: 44px;
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
-  color: var(--color-primary);
+  color: var(--mc-text-muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: color 0.15s ease;
 }
 
 .VisibilityButton:hover:not(:disabled) {
-  background-color: var(--ignis-surface-2);
-  color: var(--color-accent);
+  color: #22d3ee;
 }
 
 .VisibilityButton:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid #06b6d4;
   outline-offset: -2px;
 }
 
@@ -176,68 +445,167 @@
   cursor: not-allowed;
 }
 
-.Alert {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background-color: var(--color-background);
-  border: 1px solid var(--ignis-fail-fg);
-  border-left-width: 3px;
-  color: var(--color-primary);
-  font-size: 0.875rem;
-  line-height: 1.45;
-}
-
-.AlertIcon {
-  flex-shrink: 0;
-  color: var(--ignis-fail-fg);
-  margin-top: 1px;
-}
-
 .SubmitButton {
-  margin-top: 4px;
   width: 100%;
-  min-height: 46px;
-  padding: 11px 18px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background-color: var(--color-accent);
-  color: var(--ignis-on-accent);
+  min-height: 44px;
+  border: none;
+  border-radius: 12px;
+  padding: 0 16px;
+  background: linear-gradient(90deg, #0891b2 0%, #2563eb 50%, #4f46e5 100%);
+  color: #ffffff;
   font: inherit;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  font-size: 0.875rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   cursor: pointer;
-  transition: filter 0.15s ease, transform 0.06s ease, opacity 0.15s ease;
+  box-shadow: 0 10px 24px -8px rgba(6, 182, 212, 0.42);
+  transition: filter 0.15s ease, transform 0.08s ease, opacity 0.15s ease;
 }
 
 .SubmitButton:hover:not(:disabled) {
-  filter: brightness(1.06);
+  filter: brightness(1.08);
 }
 
 .SubmitButton:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: scale(0.99);
 }
 
 .SubmitButton:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid #22d3ee;
   outline-offset: 2px;
 }
 
 .SubmitButton:disabled {
-  opacity: 0.65;
+  opacity: 0.6;
   cursor: not-allowed;
 }
 
-@media (max-width: 420px) {
+.PasskeySection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 2px;
+}
+
+.Divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mc-text-muted);
+}
+
+.DividerLine {
+  height: 1px;
+  flex: 1;
+  background: var(--mc-divider);
+}
+
+.PasskeyButton {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  padding: 0 16px;
+  background: var(--mc-passkey-bg);
+  border: 1px solid var(--mc-passkey-border);
+  color: var(--mc-passkey-fg);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease,
+    transform 0.08s ease, opacity 0.15s ease;
+}
+
+.PasskeyButton:hover:not(:disabled) {
+  background: rgba(6, 182, 212, 0.12);
+  border-color: rgba(6, 182, 212, 0.62);
+}
+
+.PasskeyButton:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.PasskeyButton:focus-visible {
+  outline: 2px solid #06b6d4;
+  outline-offset: 2px;
+}
+
+.PasskeyButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.BackButton {
+  width: 100%;
+  min-height: 40px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--mc-text-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.BackButton:hover:not(:disabled) {
+  color: #22d3ee;
+}
+
+.BackButton:focus-visible {
+  outline: 2px solid #06b6d4;
+  outline-offset: 2px;
+}
+
+.Footer {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 0.75rem;
+  font-family: var(--ignis-font-mono);
+  color: var(--mc-text-muted);
+  line-height: 1.5;
+}
+
+.Spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 440px) {
   .Card {
-    padding: 28px 20px;
-    border-radius: 14px;
+    padding: 22px 18px;
   }
 
   .Title {
-    font-size: 1.5rem;
+    font-size: 1.625rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .OrbTopLeft,
+  .OrbBottomRight,
+  .Spin {
+    animation: none;
   }
 }

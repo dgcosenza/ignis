@@ -7,6 +7,7 @@ const backupDB = require('./utils/backupDb');
 const Logger = require('../utils/Logger');
 const { initRevocationStore } = require('../utils/tokenRevocation');
 const { initRateLimitStore } = require('../utils/authRateLimit');
+const { initSecurityStore } = require('../utils/authSecurityStore');
 const logger = new Logger();
 
 const sequelize = new Sequelize({
@@ -69,6 +70,7 @@ const connectDB = async () => {
 
     const hydratedRevocations = await initRevocationStore(sequelize);
     await initRateLimitStore(sequelize);
+    await initSecurityStore(sequelize);
     logger.log(
       `Persistent SQLite auth stores initialized (active revoked sessions loaded: ${hydratedRevocations})`
     );

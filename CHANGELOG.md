@@ -1,3 +1,14 @@
+## [1.4.0] - 2026-12-31
+
+**Unified Mission Control Login, Passkeys (WebAuthn), Optional 2FA TOTP, Email Alias & Accessible Back-to-Top**
+- **Username or Email Login (`controllers/auth/login.js`, `utils/authConfig.js`, `db/migrations/13_passkey_totp_email.js`):** Support optional `LOGIN_EMAIL` / `IGNIS_EMAIL` environment variables (and `*_FILE` Docker secrets) plus an editable login email alias stored in SQLite (`auth_profile`), matching configured username or case-insensitive email in constant time while preserving Argon2id anti-timing verification.
+- **Optional WebAuthn Passkeys (`controllers/auth/passkey.js`, `controllers/auth/security.js`, `utils/webauthnOrigin.js`, `client/src/utility/webauthn.ts`):** Add discoverable WebAuthn passkey sign-in and credential management using `@simplewebauthn/server` v14 (including post-quantum ML-DSA readiness), auto-derived sanitized RP ID and origin (`IGNIS_WEBAUTHN_RP_ID` / `IGNIS_WEBAUTHN_ORIGIN` optional overrides), Conditional UI autofill (`autocomplete="username webauthn"`, `getClientCapabilities()`, `parseRequestOptionsFromJSON()`, `toJSON()`), `userVerification: "preferred"` with `requireUserVerification: false`, HTTP `404` on unknown credentials, and progressive WebAuthn Signal API synchronization (`signalUnknownCredential`, `signalAllAcceptedCredentials`, `signalCurrentUserDetails`).
+- **Optional RFC 6238 2FA TOTP (`controllers/auth/mfa.js`, `utils/authSecurityStore.js`):** Add 100% opt-in 2FA TOTP with AES-256-GCM secrets encrypted at rest via HKDF-SHA256, staged activation (`totp_pending_secret_enc`), local inline SVG QR codes (zero external CDN), 8 single-use hashed recovery codes, atomic SQLite `totp_last_step` replay protection, short-lived `pending_mfa` cookies rejected across all protected and security routes, 5-attempt pending-session lockout, passkey second-factor fallback, preserved `1d / 7d / 14d / 30d` session durations, and current-password-verified disable.
+- **Unified Mission Control Login Screen & Account Security UI (`LoginView.tsx`, `AccountSecurity.tsx`, `AuthForm.tsx`):** Restyle the login view with the dark/light glass canvas, 36px ambient grid, glowing emblem, status pills, `Username or Email` + `Password` + `Session duration` (`1d / 7d / 14d / 30d`, default `7d`) controls, inline 2FA step, and Passkey login button, paired with an Account Security management panel under **Settings -> About**.
+- **Accessible Theme-Adaptive Back-to-Top Control (`client/src/components/UI/BackToTop/BackToTop.tsx`):** Add a `48x48` theme-matched floating back-to-top button using an `IntersectionObserver` sentinel, `prefers-reduced-motion` handling, and keyboard focus restoration on activation and scroll-hide.
+
+---
+
 ## [1.3.2] - 2026-12-29
 
 **Deep Security Hardening & Bug Fixes**

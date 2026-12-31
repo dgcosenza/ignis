@@ -19,13 +19,23 @@ import { setTheme } from './theme';
 
 export interface LoginResult {
   ok: boolean;
+  mfaRequired?: boolean;
+  passkeyCount?: number;
+  lockedOut?: boolean;
   error?: string;
   retryAfter?: number | null;
 }
 
-const formatLoginError = (err: unknown): { message: string; retryAfter: number | null } => {
-  const apiError = err as HttpError<{ error?: string; retryAfter?: number }>;
+const formatLoginError = (
+  err: unknown
+): { message: string; retryAfter: number | null; lockedOut: boolean } => {
+  const apiError = err as HttpError<{
+    error?: string;
+    retryAfter?: number;
+    lockedOut?: boolean;
+  }>;
   const status = apiError?.response?.status;
+  const lockedOut = Boolean(apiError?.response?.data?.lockedOut);
   const retryAfter =
     apiError?.response?.retryAfter ??
     (typeof apiError?.response?.data?.retryAfter === 'number'
@@ -33,6 +43,13 @@ const formatLoginError = (err: unknown): { message: string; retryAfter: number |
       : null);
 
   if (status === 429) {
+    if (lockedOut && typeof apiError?.response?.data?.error === 'string') {
+      return {
+        message: apiError.response.data.error,
+        retryAfter,
+        lockedOut: true,
+      };
+    }
     if (retryAfter && retryAfter >= 60) {
       const minutes = Math.ceil(retryAfter / 60);
       return {
@@ -40,30 +57,60 @@ const formatLoginError = (err: unknown): { message: string; retryAfter: number |
           minutes === 1 ? 'minute' : 'minutes'
         }.`,
         retryAfter,
+        lockedOut,
       };
     }
     if (retryAfter && retryAfter > 0) {
       return {
         message: `Too many failed login attempts. Try again in ${retryAfter} seconds.`,
         retryAfter,
+        lockedOut,
       };
     }
     return {
       message: 'Too many failed login attempts. Please try again later.',
       retryAfter: null,
+      lockedOut,
     };
   }
 
   const serverMsg = apiError?.response?.data?.error;
   if (typeof serverMsg === 'string' && serverMsg.trim()) {
-    return { message: serverMsg, retryAfter: null };
+    return { message: serverMsg, retryAfter: null, lockedOut };
   }
 
   return {
     message: 'Unable to sign in right now. Please try again.',
     retryAfter: null,
+    lockedOut,
   };
 };
+
+const hydrateAuthenticatedDashboard = async (
+  dispatch: Dispatch<any>,
+  expiresAt: number | null
+) => {
+  // Load full authenticated config before revealing dashboard/settings so
+  // admin-only fields (weather key, Pi-hole, calendars) are populated.
+  await dispatch(getConfig());
+
+  dispatch({
+    type: ActionType.login,
+    payload: { expiresAt },
+  });
+
+  dispatch(fetchQueries());
+  dispatch(getApps());
+  dispatch(getAppStatuses());
+  dispatch(getAppCategories());
+  dispatch(getCategories());
+};
+
+export const completeAuthenticatedSession =
+  (expiresAt: number | null) => async (dispatch: Dispatch<LoginAction>) => {
+    clearLegacyAuthStorage();
+    await hydrateAuthenticatedDashboard(dispatch, expiresAt);
+  };
 
 export const bootstrapSession =
   () => async (dispatch: Dispatch<BootstrapSessionAction>) => {
@@ -100,6 +147,9 @@ export const bootstrapSession =
           requireLogin: true,
           requireLoginLocked: false,
           usernameRequired: false,
+          identifierRequired: false,
+          mfaPending: false,
+          mfaPasskeyCount: 0,
           expiresAt: null,
           customTitle: 'Ignis',
           theme: {
@@ -112,45 +162,78 @@ export const bootstrapSession =
   };
 
 export const login =
-  (formData: { username?: string; password: string; duration: string }) =>
+  (formData: {
+    identifier?: string;
+    username?: string;
+    password: string;
+    duration: string;
+  }) =>
   async (dispatch: Dispatch<LoginAction>): Promise<LoginResult> => {
     clearLegacyAuthStorage();
 
     try {
-      const payload: { username?: string; password: string; duration: string } = {
+      const rawIdentifier =
+        formData.identifier !== undefined
+          ? formData.identifier
+          : formData.username;
+      const payload: {
+        identifier?: string;
+        username?: string;
+        password: string;
+        duration: string;
+      } = {
         password: formData.password,
         duration: formData.duration,
       };
-      if (formData.username !== undefined) {
-        payload.username = formData.username;
+      if (rawIdentifier !== undefined && rawIdentifier.trim() !== '') {
+        payload.identifier = rawIdentifier.trim();
+        payload.username = rawIdentifier.trim();
       }
 
       const res = await http.post<
-        ApiResponse<{ authenticated: boolean; expiresAt: number | null }>
+        ApiResponse<{
+          authenticated: boolean;
+          mfaRequired?: boolean;
+          passkeyCount?: number;
+          expiresAt: number | null;
+        }>
       >('/api/auth/login', payload);
 
-      const expiresAt = res.data.data?.expiresAt ?? null;
+      const data = res.data.data;
+      if (data?.mfaRequired) {
+        return {
+          ok: false,
+          mfaRequired: true,
+          passkeyCount: data.passkeyCount ?? 0,
+        };
+      }
 
-      // Load full authenticated config before revealing dashboard/settings so
-      // admin-only fields (weather key, Pi-hole, calendars) are populated.
-      await dispatch<any>(getConfig());
-
-      dispatch({
-        type: ActionType.login,
-        payload: { expiresAt },
-      });
-
-      dispatch<any>(fetchQueries());
-      dispatch<any>(getApps());
-      dispatch<any>(getAppStatuses());
-      dispatch<any>(getAppCategories());
-      dispatch<any>(getCategories());
-
+      await hydrateAuthenticatedDashboard(dispatch, data?.expiresAt ?? null);
       return { ok: true };
     } catch (err) {
-      const { message, retryAfter } = formatLoginError(err);
+      const { message, retryAfter, lockedOut } = formatLoginError(err);
       dispatch<any>(authError(err, false));
-      return { ok: false, error: message, retryAfter };
+      return { ok: false, error: message, retryAfter, lockedOut };
+    }
+  };
+
+export const verifyMfa =
+  (code: string) =>
+  async (dispatch: Dispatch<LoginAction>): Promise<LoginResult> => {
+    try {
+      const res = await http.post<
+        ApiResponse<{ authenticated: boolean; expiresAt: number | null }>
+      >('/api/auth/mfa', { code });
+
+      const data = res.data.data;
+      if (data?.authenticated) {
+        await hydrateAuthenticatedDashboard(dispatch, data.expiresAt ?? null);
+        return { ok: true };
+      }
+      return { ok: false, error: 'Verification failed. Please try again.' };
+    } catch (err) {
+      const { message, retryAfter, lockedOut } = formatLoginError(err);
+      return { ok: false, error: message, retryAfter, lockedOut };
     }
   };
 

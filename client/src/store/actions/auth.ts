@@ -6,6 +6,9 @@ export interface SessionBootstrapPayload {
   requireLogin: boolean;
   requireLoginLocked: boolean;
   usernameRequired: boolean;
+  identifierRequired?: boolean;
+  mfaPending?: boolean;
+  mfaPasskeyCount?: number;
   expiresAt: number | null;
   customTitle: string;
   theme: {

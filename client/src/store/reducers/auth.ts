@@ -11,6 +11,9 @@ interface AuthState {
   requireLogin: boolean;
   requireLoginLocked: boolean;
   usernameRequired: boolean;
+  identifierRequired: boolean;
+  mfaPending: boolean;
+  mfaPasskeyCount: number;
   customTitle: string;
   sessionTheme: {
     name: string;
@@ -26,6 +29,9 @@ const initialState: AuthState = {
   requireLogin: false,
   requireLoginLocked: false,
   usernameRequired: false,
+  identifierRequired: false,
+  mfaPending: false,
+  mfaPasskeyCount: 0,
   customTitle: 'Ignis',
   sessionTheme: {
     name: 'ignis-midnight',
@@ -46,6 +52,11 @@ export const authReducer = (
         requireLogin: action.payload.requireLogin,
         requireLoginLocked: action.payload.requireLoginLocked,
         usernameRequired: action.payload.usernameRequired,
+        identifierRequired: Boolean(
+          action.payload.identifierRequired ?? action.payload.usernameRequired
+        ),
+        mfaPending: Boolean(action.payload.mfaPending),
+        mfaPasskeyCount: action.payload.mfaPasskeyCount ?? 0,
         customTitle: action.payload.customTitle || 'Ignis',
         sessionTheme: action.payload.theme,
         checking: false,
@@ -57,6 +68,8 @@ export const authReducer = (
         ...state,
         expiresAt: action.payload.expiresAt,
         isAuthenticated: true,
+        mfaPending: false,
+        mfaPasskeyCount: 0,
         checking: false,
         sessionReady: true,
       };
@@ -66,6 +79,8 @@ export const authReducer = (
         ...state,
         expiresAt: null,
         isAuthenticated: false,
+        mfaPending: false,
+        mfaPasskeyCount: 0,
         checking: false,
       };
 
@@ -74,6 +89,8 @@ export const authReducer = (
         ...state,
         expiresAt: action.payload.expiresAt,
         isAuthenticated: true,
+        mfaPending: false,
+        mfaPasskeyCount: 0,
         checking: false,
         sessionReady: true,
       };

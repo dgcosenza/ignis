@@ -10,6 +10,8 @@ const FILE_ENV_VARS = [
   'SESSION_SECRET_FILE',
   'SECRET_FILE',
   'USERNAME_FILE',
+  'LOGIN_EMAIL_FILE',
+  'IGNIS_EMAIL_FILE',
 ];
 
 // Read Docker secrets: one file per secret in secretDir, named after the
