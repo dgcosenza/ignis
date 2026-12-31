@@ -1,3 +1,10 @@
+## [1.4.1] - 2026-12-31
+
+**CodeQL Zero-Alert Security Hardening**
+- **Unbiased Recovery Code Generation (`utils/authSecurityStore.js`):** Replace modulo indexing with `crypto.randomInt` when generating single-use 2FA recovery codes to resolve CodeQL `js/biased-cryptographic-random` with 0 open security alerts.
+
+---
+
 ## [1.4.0] - 2026-12-31
 
 **Unified Mission Control Login, Passkeys (WebAuthn), Optional 2FA TOTP, Email Alias & Accessible Back-to-Top**
